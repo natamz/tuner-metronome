@@ -1,0 +1,14 @@
+{
+  "name": "tuner-metronome-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
