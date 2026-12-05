@@ -19,8 +19,10 @@ export default defineConfig({
   },
   projects: [
     {
+      // 既定の headless shell では getUserMedia が NotSupportedError になり、偽のマイクを使えない。
+      // channel: "chromium" で、フル版の Chromium を新しいヘッドレスモードで動かす。
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], channel: "chromium" },
     },
     {
       // 音の検証は Chromium の偽のマイクや起動オプションに頼るので、WebKit では画面操作だけを確かめる
