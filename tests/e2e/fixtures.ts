@@ -30,6 +30,17 @@ export function app(page: Page) {
   };
 }
 
+// チューナーの表示を読む。音名を表示していないときは name と octave が null。
+// セントは数字では表示されないので、メーターの針の角度（1度 = 1セント）から読む。±50 を超えると針は 0 に戻る。
+export async function readNote(page: Page) {
+  return page.evaluate(() => {
+    const text = (selector: string) => document.querySelector(selector)?.textContent?.trim() || null;
+    const pointer = document.querySelector<HTMLElement>("#meter-pointer");
+    const angle = /rotate\((-?[\d.]+)deg\)/.exec(pointer?.style.transform ?? "")?.[1];
+    return { name: text("#note-name"), octave: text("#note-octave"), cent: angle === undefined ? null : Number(angle) };
+  });
+}
+
 // 拍子の設定で、選ばれているボタンは primary の色になる
 export const SELECTED = /\bbg-primary\b/;
 
