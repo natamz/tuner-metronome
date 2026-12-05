@@ -1,0 +1,43 @@
+import { expect, test, type Page } from "@playwright/test";
+
+export { expect, test };
+
+// 画面の要素。ボタンにはアクセシブルな名前がないので、アイコンのクラスや id で探す。
+// 画面の作りが変わったら、ここだけを直す。
+export function app(page: Page) {
+  const iconButton = (icon: string) => page.locator(`button:has(.${icon})`);
+  const beatButton = (beat: number) => page.getByRole("button", { name: `${beat}/4`, exact: true });
+  return {
+    // 「BPM」の表記の左にある数字
+    bpm: page.getByText("BPM", { exact: true }).locator("xpath=preceding-sibling::*[1]"),
+    play: iconButton("mdi-play"),
+    pause: iconButton("mdi-pause"),
+    bpmUp: iconButton("mdi-plus"),
+    bpmDown: iconButton("mdi-minus"),
+    settings: {
+      open: iconButton("mdi-cog-outline"),
+      title: page.getByText("設定", { exact: true }),
+      beat: beatButton,
+      save: page.getByRole("button", { name: "保存", exact: true }),
+    },
+    micOn: iconButton("mdi-microphone"),
+    micOff: iconButton("mdi-microphone-off"),
+    a4: page.locator("#a4"),
+    a4Up: iconButton("mdi-triangle-small-up"),
+    a4Down: iconButton("mdi-triangle-small-down"),
+    noteName: page.locator("#note-name"),
+    noteOctave: page.locator("#note-octave"),
+  };
+}
+
+// 拍子の設定で、選ばれているボタンは primary の色になる
+export const SELECTED = /\bbg-primary\b/;
+
+// ページを開く前に localStorage に値を入れておく。リロードのたびに入れ直すので、
+// リロード後に値が残ることを確かめるテストでは使わない。
+// 値は公開中のアプリが保存している形のまま渡す（BPM は負の数の文字列、A4 は baseFreq）。
+export async function presetStorage(page: Page, items: Record<string, string>) {
+  await page.addInitScript((items) => {
+    for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
+  }, items);
+}
