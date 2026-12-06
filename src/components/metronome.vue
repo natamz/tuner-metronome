@@ -39,7 +39,9 @@
 </template>
 
 <script lang="ts">
+import { audio } from "@/audio";
 import { LSKeys } from "@/consts/localStorageKeys";
+import MetronomeSetting from "./metronome-setting.vue";
 
 const MAX_BPM: number = 300;
 const MIN_BPM: number = 40;
@@ -50,6 +52,7 @@ function GetTime() {
 }
 
 export default {
+  components: { MetronomeSetting },
   data() {
     return {
       isRunning: false,
@@ -79,9 +82,9 @@ export default {
       this.intervalId = setInterval(() => {
         sign *= -1;
         this.startPointer(sign);
-        this.$audio.low();
+        audio.low();
         if (++count == this.beat) {
-          this.$audio.high();
+          audio.high();
           count = 0;
         }
       }, (60 / -this.bpm) * 1000);
