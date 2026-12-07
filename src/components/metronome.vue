@@ -9,7 +9,7 @@
       <v-row>
         <v-col>
           <span
-            class="text-h2 font-weight-light"
+            class="text-display-large font-weight-light"
             v-text="-bpm"
           />
           <span class="subheading font-weight-light mr-1">BPM</span>
