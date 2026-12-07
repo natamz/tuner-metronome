@@ -1,7 +1,3 @@
-export default defineNuxtPlugin((nuxtApp) => {
-  nuxtApp.provide("audio", new AudioUtil());
-});
-
 class AudioUtil {
   low() {
     play(buffs[fileNames.beep_1]);
@@ -38,3 +34,5 @@ function play(audioBuffer: AudioBuffer) {
   source.connect(gain);
   source.start(0);
 }
+
+export const audio = new AudioUtil();

@@ -14,3 +14,12 @@
     </v-main>
   </v-app>
 </template>
+
+<script lang="ts">
+import Metronome from "./components/metronome.vue";
+import Tuner from "./components/tuner.vue";
+
+export default {
+  components: { Metronome, Tuner },
+};
+</script>

@@ -12,7 +12,13 @@
 </template>
 
 <script lang="ts">
+import { tuner } from "@/tuner";
+import TunerControl from "./tuner-control.vue";
+import TunerDisplay from "./tuner-display.vue";
+import TunerMeter from "./tuner-meter.vue";
+
 export default {
+  components: { TunerControl, TunerDisplay, TunerMeter },
   data(): { note: Note; isRunning: boolean; timer: NodeJS.Timer } {
     return {
       note: null,
@@ -25,16 +31,16 @@ export default {
       if (this.isRunning) {
         this.isRunning = false;
         this.note = null;
-        this.$tuner.stop();
+        tuner.stop();
         clearInterval(this.timer);
         return;
       }
 
       this.isRunning = true;
-      await this.$tuner.start();
+      await tuner.start();
 
       this.timer = setInterval(() => {
-        const note: Note = this.$tuner.getNote();
+        const note: Note = tuner.getNote();
         this.note = note;
       }, 10);
     },
