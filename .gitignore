@@ -1,8 +1,8 @@
 node_modules
 *.log*
-.nuxt
-.nitro
 .cache
-.output
 .env
 dist
+test-results/
+playwright-report/
+tests/e2e/.generated/

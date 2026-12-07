@@ -1,7 +1,3 @@
-export default defineNuxtPlugin((nuxtApp) => {
-  nuxtApp.provide("tuner", new Tuner());
-});
-
 const NoteStrings = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 window.AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -87,3 +83,5 @@ function freqToNote(freq: number, a4: number): Note {
 function freqToMidi(freq: number, a4: number): number {
   return Math.log2(freq / a4) * 1200 + 6900;
 }
+
+export const tuner = new Tuner();

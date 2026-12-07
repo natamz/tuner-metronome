@@ -15,6 +15,8 @@
 </template>
 
 <script lang="ts">
+import { tuner } from "@/tuner";
+
 export default {
   data(): { a4: number } {
     return {
@@ -23,16 +25,16 @@ export default {
   },
   methods: {
     up() {
-      this.$tuner.a4++;
-      this.a4 = this.$tuner.a4;
+      tuner.a4++;
+      this.a4 = tuner.a4;
     },
     down() {
-      this.$tuner.a4--;
-      this.a4 = this.$tuner.a4;
+      tuner.a4--;
+      this.a4 = tuner.a4;
     },
   },
   mounted() {
-    this.a4 = this.$tuner.a4;
+    this.a4 = tuner.a4;
   },
 };
 </script>
