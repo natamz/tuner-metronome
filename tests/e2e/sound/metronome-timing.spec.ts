@@ -25,9 +25,15 @@ test("1拍目が強拍になり、強拍で音が二重に鳴らない", async (
   await expect.poll(async () => (await metronome.beats()).length).toBeGreaterThanOrEqual(8);
 
   const beats = (await metronome.beats()).slice(0, 8);
-  expect(beats.map((beat) => beat.sounds)).toEqual([
-    ["strong"], ["weak"], ["weak"], ["weak"],
-    ["strong"], ["weak"], ["weak"], ["weak"],
+  expect(beats.map(beat => beat.sounds)).toEqual([
+    ["strong"],
+    ["weak"],
+    ["weak"],
+    ["weak"],
+    ["strong"],
+    ["weak"],
+    ["weak"],
+    ["weak"],
   ]);
 });
 

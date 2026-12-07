@@ -39,6 +39,6 @@ test("チューナーをオン・オフしても、メトロノームが鳴り�
   await expect.poll(count).toBeGreaterThanOrEqual(afterOff + 3);
 
   const sounds = (await metronome.sounds()).slice(beforeOn);
-  expect(sounds.filter((s) => s.state !== "running")).toEqual([]);
-  expect(sounds.filter((s) => s.sound === "unknown")).toEqual([]);
+  expect(sounds.filter(s => s.state !== "running")).toEqual([]);
+  expect(sounds.filter(s => s.sound === "unknown")).toEqual([]);
 });

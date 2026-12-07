@@ -12,7 +12,7 @@ test("マイクの許可がないとき、チューナーのボタンがオン�
     MediaDevices.prototype.getUserMedia = function (this: MediaDevices, ...args) {
       record("pending");
       return getUserMedia.apply(this, args).then(
-        (stream) => (record("resolved"), stream),
+        stream => (record("resolved"), stream),
         (error: Error) => (record(`rejected: ${error.name}`), Promise.reject(error)),
       );
     };

@@ -1,7 +1,13 @@
 <template>
   <div id="display-container">
-    <span id="note-name" v-if="note != null">{{ note.name }}</span>
-    <span id="note-octave" v-if="note != null">{{ note.octave }}</span>
+    <span
+      v-if="note != null"
+      id="note-name"
+    >{{ note.name }}</span>
+    <span
+      v-if="note != null"
+      id="note-octave"
+    >{{ note.octave }}</span>
   </div>
 </template>
 

@@ -12,7 +12,7 @@ test("ヘッドレスの Chromium で AudioContext が動く", async ({ page }) 
     await context.resume();
     const state = context.state;
     const start = context.currentTime;
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
     const elapsed = context.currentTime - start;
     await context.close();
     return { state, elapsed };

@@ -1,12 +1,15 @@
 <template>
   <v-card style="min-height: 50vh">
     <v-card-text>
-      <v-btn icon @click="onBtnClick">
-        <v-icon :icon="isRunning ? 'mdi-microphone' : 'mdi-microphone-off'"></v-icon>
+      <v-btn
+        icon
+        @click="onBtnClick"
+      >
+        <v-icon :icon="isRunning ? 'mdi-microphone' : 'mdi-microphone-off'" />
       </v-btn>
-      <tuner-control></tuner-control>
-      <tuner-display :note="note"></tuner-display>
-      <tuner-meter :cent="note?.cent"></tuner-meter>
+      <tuner-control />
+      <tuner-display :note="note" />
+      <tuner-meter :cent="note?.cent" />
     </v-card-text>
   </v-card>
 </template>

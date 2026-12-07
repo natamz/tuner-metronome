@@ -33,6 +33,7 @@ class Tuner {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     audioContext.createMediaStreamSource(stream).connect(analyser);
   }
+
   stop() {
     audioContext.suspend();
     stream.getTracks().forEach((track) => {
@@ -40,6 +41,7 @@ class Tuner {
     });
     analyser.disconnect();
   }
+
   getNote(): Note {
     analyser.getByteFrequencyData(dataArray);
     const maxindex = dataArray.reduce((iMax, x, i, arr) => (x > arr[iMax] ? i : iMax), 0);
@@ -48,12 +50,14 @@ class Tuner {
       return freqToNote(freq, baseFreq);
     }
   }
+
   set a4(a4: number) {
     if (400 <= a4 && a4 <= 500) {
       localStorage.setItem("baseFreq", a4.toString());
       baseFreq = a4;
     }
   }
+
   get a4(): number {
     return baseFreq;
   }
