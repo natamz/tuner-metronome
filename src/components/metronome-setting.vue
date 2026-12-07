@@ -39,6 +39,7 @@
 import { LSKeys } from "@/consts/localStorageKeys";
 
 export default {
+  emits: ["save"],
   data(): {
     dialog: boolean;
     beat: number;

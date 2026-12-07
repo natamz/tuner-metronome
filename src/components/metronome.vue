@@ -14,7 +14,7 @@
           </v-btn>
         </v-col>
         <v-col>
-          <v-btn icon @click="$refs.settingsDialog.showDialog()">
+          <v-btn icon @click="($refs.settingsDialog as { showDialog(): void }).showDialog()">
             <v-icon>mdi-cog-outline</v-icon>
           </v-btn>
         </v-col>

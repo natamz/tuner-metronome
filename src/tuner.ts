@@ -21,7 +21,7 @@ let audioContext: AudioContext;
 let analyser: AnalyserNode;
 let stream: MediaStream;
 let bufferLength: number;
-let dataArray: Uint8Array;
+let dataArray: Uint8Array<ArrayBuffer>;
 let baseFreq: number = Number(localStorage.getItem("baseFreq") ?? 440);
 
 class Tuner {
