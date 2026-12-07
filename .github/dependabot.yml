@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # major は破壊的な変更を含むので、手で上げる
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      vuetify:
+        patterns:
+          - "vuetify"
+          - "vite-plugin-vuetify"
+          - "@mdi/font"
+      lint-test:
+        patterns:
+          - "eslint"
+          - "eslint-plugin-vue"
+          - "@vue/eslint-config-typescript"
+          - "@stylistic/eslint-plugin"
+          - "typescript"
+          - "vue-tsc"
+          - "@types/node"
+          - "@playwright/test"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns:
+          - "*"
