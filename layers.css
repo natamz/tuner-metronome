@@ -1,0 +1,12 @@
+/* Vuetify のカスケードレイヤーの順番。ほかのスタイルシートより先に読むように、index.html から link する */
+@layer vuetify-core {
+  @layer reset, base;
+}
+@layer vuetify-components;
+@layer vuetify-overrides;
+@layer vuetify-utilities {
+  @layer theme-base, typography, helpers, theme-background, theme-foreground;
+}
+@layer vuetify-final {
+  @layer transitions, trumps;
+}
