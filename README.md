@@ -2,20 +2,20 @@
 
 ## Demo
 
-<https://yellow-wave-0100ef400.1.azurestaticapps.net/>
+<https://natamz.github.io/tuner-metronome/>
 
 ## Setup
 
-Make sure to install the dependencies:
+Requires Node.js 24 (see `.nvmrc`). Install the dependencies:
 
 ```bash
-yarn install
+npm ci
 ```
 
 ## Development Server
 
-Start the development server on http://localhost:3000
+Start the development server on http://localhost:5173/tuner-metronome/
 
 ```bash
-yarn dev
+npm run dev
 ```
