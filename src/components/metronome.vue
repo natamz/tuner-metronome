@@ -1,20 +1,37 @@
 <template>
-  <metronome-setting ref="settingsDialog" @save="saveSetting"></metronome-setting>
+  <metronome-setting
+    ref="settingsDialog"
+    @save="saveSetting"
+  />
 
   <v-card style="min-height: 50vh">
     <v-card-text>
       <v-row>
         <v-col>
-          <span class="text-h2 font-weight-light" v-text="-bpm"></span>
+          <span
+            class="text-h2 font-weight-light"
+            v-text="-bpm"
+          />
           <span class="subheading font-weight-light mr-1">BPM</span>
         </v-col>
         <v-col>
-          <v-btn theme="dark" icon elevation="0" @click="onPlayBtnClick">
-            <v-icon size="large" :icon="isRunning ? 'mdi-pause' : 'mdi-play'"></v-icon>
+          <v-btn
+            theme="dark"
+            icon
+            elevation="0"
+            @click="onPlayBtnClick"
+          >
+            <v-icon
+              size="large"
+              :icon="isRunning ? 'mdi-pause' : 'mdi-play'"
+            />
           </v-btn>
         </v-col>
         <v-col>
-          <v-btn icon @click="$refs.settingsDialog.showDialog()">
+          <v-btn
+            icon
+            @click="($refs.settingsDialog as { showDialog(): void }).showDialog()"
+          >
             <v-icon>mdi-cog-outline</v-icon>
           </v-btn>
         </v-col>
@@ -30,9 +47,19 @@
           direction="vertical"
           class="pointer"
           :style="`transform:rotate(${pointerDeg}deg);`"
-        ></v-slider>
-        <v-btn size="large" icon="mdi-minus" @click="decrementBpm" class="minus-btn"></v-btn>
-        <v-btn size="large" icon="mdi-plus" @click="incrementBpm" class="plus-btn"></v-btn>
+        />
+        <v-btn
+          size="large"
+          icon="mdi-minus"
+          class="minus-btn"
+          @click="decrementBpm"
+        />
+        <v-btn
+          size="large"
+          icon="mdi-plus"
+          class="plus-btn"
+          @click="incrementBpm"
+        />
       </div>
     </v-card-text>
   </v-card>
@@ -63,13 +90,28 @@ export default {
       pointerDeg: 0,
     };
   },
+  watch: {
+    bpm: {
+      handler() {
+        if (this.isRunning) {
+          this.start();
+        }
+        localStorage.setItem(LSKeys.bpm, this.bpm);
+      },
+    },
+  },
+  mounted() {
+    this.bpm = localStorage.getItem(LSKeys.bpm) ?? -60;
+    this.beat = localStorage.getItem(LSKeys.beat) ?? 4;
+  },
   methods: {
     onPlayBtnClick() {
       clearInterval(this.intervalId);
       clearInterval(this.pointerIntervalId);
       if (this.isRunning) {
         this.isRunning = false;
-      } else {
+      }
+      else {
         this.start();
         this.isRunning = true;
       }
@@ -108,20 +150,6 @@ export default {
     saveSetting() {
       this.beat = localStorage.getItem(LSKeys.beat);
     },
-  },
-  watch: {
-    bpm: {
-      handler() {
-        if (this.isRunning) {
-          this.start();
-        }
-        localStorage.setItem(LSKeys.bpm, this.bpm);
-      },
-    },
-  },
-  mounted() {
-    this.bpm = localStorage.getItem(LSKeys.bpm) ?? -60;
-    this.beat = localStorage.getItem(LSKeys.beat) ?? 4;
   },
 };
 </script>

@@ -2,6 +2,7 @@ class AudioUtil {
   low() {
     play(buffs[fileNames.beep_1]);
   }
+
   high() {
     play(buffs[fileNames.beep_2]);
   }

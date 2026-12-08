@@ -1,7 +1,15 @@
 <template>
   <div id="meter-container">
-    <div v-for="i in 11" class="meter" :style="`transform: rotate(${(i - 6) * 10}deg)`"></div>
-    <div id="meter-pointer" :style="`transform:rotate(${pointerDeg}deg); opacity:${opacity}`"></div>
+    <div
+      v-for="i in 11"
+      :key="i"
+      class="meter"
+      :style="`transform: rotate(${(i - 6) * 10}deg)`"
+    />
+    <div
+      id="meter-pointer"
+      :style="`transform:rotate(${pointerDeg}deg); opacity:${opacity}`"
+    />
   </div>
 </template>
 

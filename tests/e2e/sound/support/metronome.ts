@@ -33,7 +33,7 @@ export async function recordMetronome(page: Page) {
       const url = urls.get(data);
       const decoded = decodeAudioData.call(this, data, ...(rest as []));
       decoded.then(
-        (buffer) => url && urls.set(buffer, url),
+        buffer => url && urls.set(buffer, url),
         () => {},
       );
       return decoded;
@@ -75,7 +75,8 @@ function toBeats(sounds: Sound[]): Beat[] {
     const last = beats.at(-1);
     if (last && sound.time - last.time < 0.005) {
       last.sounds.push(sound.sound);
-    } else {
+    }
+    else {
       beats.push({ time: sound.time, at: sound.at, sounds: [sound.sound] });
     }
   }
