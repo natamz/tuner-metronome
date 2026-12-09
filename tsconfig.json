@@ -8,6 +8,7 @@
     "strict": false,
     "jsx": "preserve",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "paths": {
