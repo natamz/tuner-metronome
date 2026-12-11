@@ -15,7 +15,7 @@
 </template>
 
 <script lang="ts">
-import { tuner } from "@/tuner";
+import { tuner } from "@/tuner/tuner";
 import TunerControl from "./tuner-control.vue";
 import TunerDisplay from "./tuner-display.vue";
 import TunerMeter from "./tuner-meter.vue";
