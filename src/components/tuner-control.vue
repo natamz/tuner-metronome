@@ -26,7 +26,7 @@
 </template>
 
 <script lang="ts">
-import { tuner } from "@/tuner";
+import { tuner } from "@/tuner/tuner";
 
 export default {
   data(): { a4: number } {
