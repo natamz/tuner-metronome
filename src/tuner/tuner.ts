@@ -1,3 +1,4 @@
+import { getAudioContext } from "@/audio/context";
 import { detectFrequency } from "./detector";
 import { freqToNote } from "./note";
 
@@ -36,7 +37,7 @@ class Tuner {
   }
 
   stop() {
-    audioContext.suspend();
+    // AudioContext はメトロノームと共有しているので suspend しない（suspend するとメトロノームの音も止まる）
     stream.getTracks().forEach((track) => {
       track.stop();
     });
@@ -65,7 +66,7 @@ class Tuner {
 
 // 初期化
 async function init() {
-  audioContext = new AudioContext();
+  audioContext = getAudioContext();
   analyser = audioContext.createAnalyser();
   analyser.fftSize = 32768;
   bufferLength = analyser.frequencyBinCount;

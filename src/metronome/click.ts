@@ -1,3 +1,5 @@
+import { getAudioContext } from "@/audio/context";
+
 class AudioUtil {
   low() {
     play(buffs[fileNames.beep_1]);
@@ -11,7 +13,7 @@ class AudioUtil {
 const fileNames = { beep_1: "beep_1.wav", beep_2: "beep_2.wav" };
 const buffs: AudioBuffer[] = [];
 
-const audioContext = new AudioContext();
+const audioContext = getAudioContext();
 const gain = audioContext.createGain();
 gain.connect(audioContext.destination);
 
