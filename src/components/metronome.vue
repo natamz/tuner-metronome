@@ -66,7 +66,7 @@
 </template>
 
 <script lang="ts">
-import { audio } from "@/audio";
+import { audio } from "@/metronome/click";
 import { LSKeys } from "@/consts/localStorageKeys";
 import MetronomeSetting from "./metronome-setting.vue";
 
