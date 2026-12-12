@@ -42,7 +42,7 @@ export function useTuner() {
   let audioContext: AudioContext;
   let analyser: AnalyserNode;
   let samples: Float32Array<ArrayBuffer>;
-  let stream: MediaStream;
+  let microphone: MediaStreamAudioSourceNode;
   let timer: ReturnType<typeof setInterval>;
 
   async function toggle() {
@@ -76,16 +76,17 @@ export function useTuner() {
       samples = new Float32Array(analyser.fftSize);
     }
     audioContext.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
-    audioContext.createMediaStreamSource(stream).connect(analyser);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+    microphone = audioContext.createMediaStreamSource(stream);
+    microphone.connect(analyser);
   }
 
   function stopMicrophone() {
     // AudioContext はメトロノームと共有しているので suspend しない（suspend するとメトロノームの音も止まる）
-    stream.getTracks().forEach((track) => {
+    microphone.mediaStream.getTracks().forEach((track) => {
       track.stop();
     });
-    analyser.disconnect();
+    microphone.disconnect();
   }
 
   function readNote(): Note | undefined {
