@@ -1,4 +1,5 @@
 import { ref, watch } from "vue";
+import { getAudioContext } from "@/audio/context";
 import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
 import { click } from "./click";
 import { MetronomeEngine } from "./engine";
@@ -33,6 +34,8 @@ export function useMetronome() {
       isRunning.value = false;
     }
     else {
+      // ブラウザは、ユーザーが操作するまで AudioContext を止めておくので、ここで動かす
+      getAudioContext().resume();
       start();
       isRunning.value = true;
     }

@@ -7,6 +7,9 @@ import { stubLocalStorage } from "../support/localStorage";
 // 本物は、読み込んだ時点で AudioContext を作る
 vi.mock("@/metronome/click", () => ({ click: { low: vi.fn(), high: vi.fn() } }));
 
+const audioContext = vi.hoisted(() => ({ resume: vi.fn() }));
+vi.mock("@/audio/context", () => ({ getAudioContext: () => audioContext }));
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -76,6 +79,17 @@ describe("再生", () => {
     expect(isRunning.value).toBe(false);
     vi.advanceTimersByTime(500 * 6);
     expect(click.low).toHaveBeenCalledTimes(6);
+  });
+
+  // ブラウザは、ユーザーが操作するまで AudioContext を止めておく
+  test("再生ボタンを押したときに AudioContext を動かし始める", () => {
+    stubLocalStorage();
+    const { toggle } = useMetronome();
+    expect(audioContext.resume).not.toHaveBeenCalled();
+    toggle();
+    expect(audioContext.resume).toHaveBeenCalledTimes(1);
+    toggle();
+    expect(audioContext.resume).toHaveBeenCalledTimes(1);
   });
 
   test("再生中に BPM を変えると、新しい BPM で鳴らす", async () => {
