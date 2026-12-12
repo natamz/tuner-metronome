@@ -7,9 +7,9 @@ const BEAT = 500;
 describe("MetronomeEngine", () => {
   // 鳴った順の記録。拍の通知は "|"
   let log: string[];
-  // low を予約した時刻（秒）
+  // low を予約した時刻（ミリ秒）
   let times: number[];
-  // 取り消した low の時刻（秒）
+  // 取り消した low の時刻（ミリ秒）
   let cancelled: number[];
   // 音の時計が、タイマーの時計より進んでいる秒数
   let timerDelay: number;
@@ -34,10 +34,11 @@ describe("MetronomeEngine", () => {
     engine = new MetronomeEngine(
       {
         low: (time) => {
-          times.push(time);
+          const ms = Math.round(time * 1000);
+          times.push(ms);
           const cancel = play("low", time);
           return () => {
-            cancelled.push(time);
+            cancelled.push(ms);
             cancel();
           };
         },
@@ -59,13 +60,15 @@ describe("MetronomeEngine", () => {
     return log.join(" ");
   }
 
-  test("BPM の間隔で、拍ごとに通知して音を鳴らす", () => {
+  test("すぐに最初の拍を鳴らし、そのあとは BPM の間隔で、拍ごとに通知して音を鳴らす", () => {
     engine.start(120);
-    vi.advanceTimersByTime(BEAT - 1);
-    expect(log).toEqual([]);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(50);
     expect(log).toEqual(["|", "low"]);
-    expect(advance(1)).toBe("| low");
+    vi.advanceTimersByTime(BEAT - 1);
+    expect(log).toEqual(["|", "low"]);
+    vi.advanceTimersByTime(1);
+    expect(log).toEqual(["|", "low", "|", "low"]);
+    expect(times).toEqual([50, 550]);
   });
 
   test("拍子を指定しないときは4拍子で、小節の最後の拍に high を重ねる", () => {
@@ -87,7 +90,8 @@ describe("MetronomeEngine", () => {
   test("鳴っている途中で拍子を増やすと、数えている拍はそのままで、次の拍から新しい拍子になる", () => {
     engine.setBeatsPerMeasure(2);
     engine.start(120);
-    expect(advance(1)).toBe("| low");
+    vi.advanceTimersByTime(200);
+    expect(log).toEqual(["|", "low"]);
     engine.setBeatsPerMeasure(3);
     expect(advance(2)).toBe("| low | low high");
   });
@@ -102,26 +106,27 @@ describe("MetronomeEngine", () => {
 
   test("鳴っている途中で BPM を変えると、次の拍から新しい間隔になる", () => {
     engine.start(120);
-    advance(1);
+    vi.advanceTimersByTime(200);
+    expect(times).toEqual([50]);
     engine.setBpm(240);
-    vi.advanceTimersByTime(BEAT * 2);
-    expect(times).toEqual([0.5, 1, 1.25, 1.5]);
+    vi.advanceTimersByTime(800);
+    expect(times).toEqual([50, 550, 800, 1050]);
   });
 
   test("次の拍を予約したあとに BPM を変えても、次の拍から新しい間隔になる", () => {
     engine.start(120);
-    vi.advanceTimersByTime(BEAT * 2 - 50);
-    expect(times).toEqual([0.5, 1]);
+    vi.advanceTimersByTime(500);
+    expect(times).toEqual([50, 550]);
     engine.setBpm(240);
-    vi.advanceTimersByTime(50 + BEAT);
-    expect(times).toEqual([0.5, 1, 1.25, 1.5]);
+    vi.advanceTimersByTime(500);
+    expect(times).toEqual([50, 550, 800, 1050]);
   });
 
   test("鳴っている途中で BPM を変えても、数えている拍はリセットしない", () => {
     engine.start(120);
     expect(advance(2)).toBe("| low | low");
     engine.setBpm(240);
-    expect(advance(2)).toBe("| low | low high | low");
+    expect(advance(2)).toBe("| low | low high | low | low");
   });
 
   test("stop で止まる", () => {
@@ -131,21 +136,13 @@ describe("MetronomeEngine", () => {
     expect(advance(4)).toBe("");
   });
 
-  test("鳴る前に予約しておき、その間に止めると鳴らない", () => {
+  test("鳴る前に予約しておき、その間に止めると、まだ鳴っていない拍だけを取り消す", () => {
     engine.start(120);
-    vi.advanceTimersByTime(BEAT - 50);
-    expect(times).toEqual([0.5]);
+    expect(advance(1)).toBe("| low");
+    expect(times).toEqual([50, 550]);
     engine.stop();
+    expect(cancelled).toEqual([550]);
     expect(advance(4)).toBe("");
-  });
-
-  test("止めたときに取り消すのは、まだ鳴っていない拍だけ", () => {
-    engine.start(120);
-    // 3拍目（1.5秒）は予約しただけで、まだ鳴っていない
-    vi.advanceTimersByTime(BEAT * 3 - 50);
-    engine.stop();
-    expect(times).toEqual([0.5, 1, 1.5]);
-    expect(cancelled).toEqual([1.5]);
   });
 
   test("タイマーが遅れても、拍の時刻はずれない", () => {
@@ -154,15 +151,15 @@ describe("MetronomeEngine", () => {
       vi.advanceTimersByTime(25);
       timerDelay += 0.03;
     }
-    expect(times).toEqual([0.5, 1, 1.5, 2]);
+    expect(times).toEqual([50, 550, 1050, 1550, 2050]);
   });
 
   test("タイマーが大きく遅れて過ぎてしまった拍は、鳴らさずに数だけ進める", () => {
     engine.start(120);
     expect(advance(1)).toBe("| low");
-    // 2拍目と3拍目（1秒と 1.5秒）の間、タイマーが動かない
-    timerDelay = 1.2;
-    expect(advance(1)).toBe("| low high");
-    expect(times).toEqual([0.5, 2]);
+    // 2拍目（0.55秒）を予約したあと、3拍目（1.05秒）が過ぎるまでタイマーが動かない
+    timerDelay = 0.7;
+    expect(advance(1)).toBe("| low | low high");
+    expect(times).toEqual([50, 550, 1550]);
   });
 });

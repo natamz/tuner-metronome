@@ -13,6 +13,8 @@ export interface Clock {
 // タイマーは遅れることがあるので、TICK_MS ごとに、LOOKAHEAD 秒先までの拍を予約しておく
 const TICK_MS = 25;
 const LOOKAHEAD = 0.1;
+// 再生を始めてから最初の拍までの秒数。0 にすると予約が間に合わず、最初の間隔だけ短くなることがある
+const FIRST_BEAT_DELAY = 0.05;
 
 interface Beat {
   time: number;
@@ -37,12 +39,13 @@ export class MetronomeEngine {
     private readonly onBeat: () => void,
   ) {}
 
-  // 最初の拍は 1拍分の間隔のあとに鳴る。鳴っている途中で呼ぶと、拍を最初から数え直す
+  // すぐに最初の拍を鳴らす。鳴っている途中で呼ぶと、拍を最初から数え直す
   start(bpm: number) {
     this.stop();
     this.setBpm(bpm);
     this.count = 0;
-    this.nextTime = this.clock.currentTime + this.interval;
+    this.nextTime = this.clock.currentTime + FIRST_BEAT_DELAY;
+    this.scheduleBeats();
     this.intervalId = setInterval(() => this.scheduleBeats(), TICK_MS);
   }
 

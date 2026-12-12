@@ -30,7 +30,6 @@ test("1拍目が強拍になり、強拍で音が二重に鳴らない", async (
 });
 
 test("再生ボタンを押した直後に1拍目が鳴る", async ({ page }) => {
-  test.fail("再生ボタンを押してから1拍分待たないと1拍目が鳴らない");
   // BPM 60（1拍 1秒）。押してから 100ms 以内に鳴ることを求める
   const metronome = await recordMetronome(page);
   await page.goto("./");
