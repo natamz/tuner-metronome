@@ -21,6 +21,14 @@ if (navigator.mediaDevices.getUserMedia === undefined) {
   };
 }
 
+// 通話向けの加工は楽器の音の波形や大きさを変えてしまうので、切れるものは切る。
+// iOS の Safari で指定できるのは echoCancellation だけで、切ると音量の自動調整も一緒に切れる。
+const RAW_AUDIO: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+};
+
 // チューナーの状態と操作。note は、オフのときと音を検出していないときは undefined
 export function useTuner() {
   const isRunning = ref(false);
@@ -57,7 +65,7 @@ export function useTuner() {
       spectrum = new Uint8Array(analyser.frequencyBinCount);
     }
     audioContext.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
     audioContext.createMediaStreamSource(stream).connect(analyser);
   }
 
