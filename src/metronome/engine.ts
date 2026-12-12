@@ -1,4 +1,4 @@
-// クリック音を鳴らすもの。low は毎拍、high は小節の最後の拍で low に重ねて鳴らす。
+// クリック音を鳴らすもの。high は小節の最初の拍（強拍）、low はそれ以外の拍で鳴らす。
 // time は鳴らす時刻（Clock の時計、秒）。戻り値を呼ぶと、まだ鳴っていない音を取り消す
 export interface Click {
   low(time: number): () => void;
@@ -25,6 +25,7 @@ interface Beat {
 export class MetronomeEngine {
   private intervalId: ReturnType<typeof setInterval> | undefined;
   private beatsPerMeasure = 4;
+  // 今の小節で数え終わった拍
   private count = 0;
   // 拍の間隔（秒）
   private interval = 1;
@@ -73,32 +74,30 @@ export class MetronomeEngine {
   private scheduleBeats() {
     const now = this.clock.currentTime;
     while (this.nextTime < now + LOOKAHEAD) {
-      const isLast = ++this.count === this.beatsPerMeasure;
-      if (isLast) {
+      // 拍子を減らしたときは、数え終わった拍が新しい拍子を超えていることがある
+      if (this.count >= this.beatsPerMeasure) {
         this.count = 0;
       }
+      const isFirst = this.count++ === 0;
       // タイマーが大きく遅れて過ぎてしまった拍は、まとめて鳴らないように飛ばす
       if (this.nextTime >= now) {
-        this.scheduleBeat(this.nextTime, this.nextTime - now, isLast);
+        this.scheduleBeat(this.nextTime, this.nextTime - now, isFirst);
       }
       this.nextTime += this.interval;
     }
   }
 
-  private scheduleBeat(time: number, delay: number, isLast: boolean) {
+  private scheduleBeat(time: number, delay: number, isFirst: boolean) {
     const timeoutId = setTimeout(() => {
       this.scheduled.shift();
       this.onBeat();
     }, delay * 1000);
-    const cancels = [this.click.low(time)];
-    if (isLast) {
-      cancels.push(this.click.high(time));
-    }
+    const cancelClick = isFirst ? this.click.high(time) : this.click.low(time);
     this.scheduled.push({
       time,
       cancel: () => {
         clearTimeout(timeoutId);
-        cancels.forEach(cancel => cancel());
+        cancelClick();
       },
     });
   }

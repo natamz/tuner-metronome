@@ -16,7 +16,6 @@ test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }
 });
 
 test("1拍目が強拍になり、強拍で音が二重に鳴らない", async ({ page }) => {
-  test.fail("1拍目が弱拍で、最後の拍で弱拍と強拍が重なって鳴る");
   const metronome = await recordMetronome(page);
   await presetStorage(page, { bpm: "240", beat: "4" });
   await page.goto("./");
