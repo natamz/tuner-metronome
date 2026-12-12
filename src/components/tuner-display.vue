@@ -11,12 +11,8 @@
   </div>
 </template>
 
-<script lang="ts">
-export default {
-  props: {
-    note: { type: Object as () => Note },
-  },
-};
+<script setup lang="ts">
+defineProps<{ note?: Note }>();
 </script>
 
 <style lang="scss" scoped>

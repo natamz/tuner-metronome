@@ -13,23 +13,18 @@
   </div>
 </template>
 
-<script lang="ts">
-export default {
-  props: {
-    cent: { type: Number },
-  },
-  computed: {
-    pointerDeg(): number {
-      if (-50 <= this.cent && this.cent <= 50) {
-        return this.cent;
-      }
-      return 0;
-    },
-    opacity(): number {
-      return this.cent === undefined ? 0.2 : 1;
-    },
-  },
-};
+<script setup lang="ts">
+import { computed } from "vue";
+
+const props = defineProps<{ cent?: number }>();
+
+const pointerDeg = computed(() => {
+  if (props.cent !== undefined && -50 <= props.cent && props.cent <= 50) {
+    return props.cent;
+  }
+  return 0;
+});
+const opacity = computed(() => (props.cent === undefined ? 0.2 : 1));
 </script>
 
 <style lang="scss" scoped>
