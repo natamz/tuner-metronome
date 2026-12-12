@@ -7,9 +7,9 @@ const BEAT = 500;
 describe("MetronomeEngine", () => {
   // 鳴った順の記録。拍の通知は "|"
   let log: string[];
-  // low を予約した時刻（ミリ秒）
+  // 予約した時刻（ミリ秒）
   let times: number[];
-  // 取り消した low の時刻（ミリ秒）
+  // 取り消した時刻（ミリ秒）
   let cancelled: number[];
   // 音の時計が、タイマーの時計より進んでいる秒数
   let timerDelay: number;
@@ -27,23 +27,17 @@ describe("MetronomeEngine", () => {
       },
     };
     // 予約した時刻になったら記録する
-    const play = (sound: string, time: number) => {
-      const id = setTimeout(() => log.push(sound), Math.round((time - clock.currentTime) * 1000));
-      return () => clearTimeout(id);
+    const play = (sound: string) => (time: number) => {
+      const ms = Math.round(time * 1000);
+      times.push(ms);
+      const id = setTimeout(() => log.push(sound), ms - Math.round(clock.currentTime * 1000));
+      return () => {
+        cancelled.push(ms);
+        clearTimeout(id);
+      };
     };
     engine = new MetronomeEngine(
-      {
-        low: (time) => {
-          const ms = Math.round(time * 1000);
-          times.push(ms);
-          const cancel = play("low", time);
-          return () => {
-            cancelled.push(ms);
-            cancel();
-          };
-        },
-        high: time => play("high", time),
-      },
+      { low: play("low"), high: play("high") },
       clock,
       () => log.push("|"),
     );
@@ -63,25 +57,25 @@ describe("MetronomeEngine", () => {
   test("すぐに最初の拍を鳴らし、そのあとは BPM の間隔で、拍ごとに通知して音を鳴らす", () => {
     engine.start(120);
     vi.advanceTimersByTime(50);
-    expect(log).toEqual(["|", "low"]);
+    expect(log).toEqual(["|", "high"]);
     vi.advanceTimersByTime(BEAT - 1);
-    expect(log).toEqual(["|", "low"]);
+    expect(log).toEqual(["|", "high"]);
     vi.advanceTimersByTime(1);
-    expect(log).toEqual(["|", "low", "|", "low"]);
+    expect(log).toEqual(["|", "high", "|", "low"]);
     expect(times).toEqual([50, 550]);
   });
 
-  test("拍子を指定しないときは4拍子で、小節の最後の拍に high を重ねる", () => {
+  test("拍子を指定しないときは4拍子で、小節の最初の拍だけ high を鳴らす", () => {
     engine.start(120);
-    expect(advance(4)).toBe("| low | low | low | low high");
-    expect(advance(4)).toBe("| low | low | low | low high");
+    expect(advance(4)).toBe("| high | low | low | low");
+    expect(advance(4)).toBe("| high | low | low | low");
   });
 
   test.each([
-    [1, "| low high | low high"],
-    [2, "| low | low high | low | low high"],
-    [3, "| low | low | low high | low | low | low high"],
-  ])("%d拍子では、%i拍ごとに high を重ねる", (beatsPerMeasure, expected) => {
+    [1, "| high | high"],
+    [2, "| high | low | high | low"],
+    [3, "| high | low | low | high | low | low"],
+  ])("%d拍子では、小節の最初の拍だけ high を鳴らす", (beatsPerMeasure, expected) => {
     engine.setBeatsPerMeasure(beatsPerMeasure);
     engine.start(120);
     expect(advance(beatsPerMeasure * 2)).toBe(expected);
@@ -91,9 +85,17 @@ describe("MetronomeEngine", () => {
     engine.setBeatsPerMeasure(2);
     engine.start(120);
     vi.advanceTimersByTime(200);
-    expect(log).toEqual(["|", "low"]);
+    expect(log).toEqual(["|", "high"]);
     engine.setBeatsPerMeasure(3);
-    expect(advance(2)).toBe("| low | low high");
+    expect(advance(3)).toBe("| low | low | high");
+  });
+
+  test("鳴っている途中で、数え終わった拍より少ない拍子に減らすと、次の拍を小節の最初にする", () => {
+    engine.start(120);
+    expect(advance(2)).toBe("| high | low");
+    vi.advanceTimersByTime(200);
+    engine.setBeatsPerMeasure(2);
+    expect(advance(3)).toBe("| high | low | high");
   });
 
   test("鳴っている途中で start を呼ぶと、新しい BPM で最初の拍から数え直す", () => {
@@ -101,7 +103,7 @@ describe("MetronomeEngine", () => {
     advance(3);
     engine.start(240);
     // 240 の1拍は 120 の半分。前の BPM のタイマーが残っていると、音が増える
-    expect(advance(2)).toBe("| low | low | low | low high");
+    expect(advance(2)).toBe("| high | low | low | low");
   });
 
   test("鳴っている途中で BPM を変えると、次の拍から新しい間隔になる", () => {
@@ -124,9 +126,9 @@ describe("MetronomeEngine", () => {
 
   test("鳴っている途中で BPM を変えても、数えている拍はリセットしない", () => {
     engine.start(120);
-    expect(advance(2)).toBe("| low | low");
+    expect(advance(2)).toBe("| high | low");
     engine.setBpm(240);
-    expect(advance(2)).toBe("| low | low high | low | low");
+    expect(advance(2)).toBe("| low | low | high | low");
   });
 
   test("stop で止まる", () => {
@@ -138,7 +140,7 @@ describe("MetronomeEngine", () => {
 
   test("鳴る前に予約しておき、その間に止めると、まだ鳴っていない拍だけを取り消す", () => {
     engine.start(120);
-    expect(advance(1)).toBe("| low");
+    expect(advance(1)).toBe("| high");
     expect(times).toEqual([50, 550]);
     engine.stop();
     expect(cancelled).toEqual([550]);
@@ -156,10 +158,10 @@ describe("MetronomeEngine", () => {
 
   test("タイマーが大きく遅れて過ぎてしまった拍は、鳴らさずに数だけ進める", () => {
     engine.start(120);
-    expect(advance(1)).toBe("| low");
-    // 2拍目（0.55秒）を予約したあと、3拍目（1.05秒）が過ぎるまでタイマーが動かない
-    timerDelay = 0.7;
-    expect(advance(1)).toBe("| low | low high");
-    expect(times).toEqual([50, 550, 1550]);
+    expect(advance(1)).toBe("| high");
+    // 2拍目（0.55秒）を予約したあと、3拍目と4拍目（1.05秒と 1.55秒）が過ぎるまでタイマーが動かない
+    timerDelay = 1.2;
+    expect(advance(1)).toBe("| low | high");
+    expect(times).toEqual([50, 550, 2050]);
   });
 });

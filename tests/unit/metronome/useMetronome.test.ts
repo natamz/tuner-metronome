@@ -85,7 +85,7 @@ describe("再生", () => {
     toggle();
     expect(isRunning.value).toBe(true);
     vi.advanceTimersByTime(500 * 6);
-    const twoMeasures = ["low", "low", "low", "high", "low", "low", "low", "high"];
+    const twoMeasures = ["high", "low", "low", "high", "low", "low"];
     expect(played).toEqual(twoMeasures);
 
     toggle();
@@ -110,13 +110,13 @@ describe("再生", () => {
     const { bpm, toggle } = useMetronome();
     toggle();
     vi.advanceTimersByTime(2000);
-    expect(played).toEqual(["low", "low"]);
+    expect(played).toEqual(["high", "low"]);
 
     bpm.value = 240;
     await nextTick();
     // 3拍目は元の時刻（50ms 後）、4拍目はその 250ms 後
     vi.advanceTimersByTime(300);
-    expect(played).toEqual(["low", "low", "low", "low", "high"]);
+    expect(played).toEqual(["high", "low", "low", "low"]);
   });
 
   test("止まっているときに BPM を変えても鳴らない", async () => {
@@ -135,7 +135,7 @@ describe("再生", () => {
     applyBeatsPerMeasure();
     toggle();
     vi.advanceTimersByTime(500 * 4);
-    expect(played).toEqual(["low", "low", "high", "low", "low", "high"]);
+    expect(played).toEqual(["high", "low", "high", "low"]);
   });
 });
 
