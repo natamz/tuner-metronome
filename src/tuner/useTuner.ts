@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { getAudioContext } from "@/audio/context";
 import { A4_RANGE, loadA4, saveA4 } from "@/settings";
-import { detectFrequency } from "./detector";
+import { detectFrequency, windowSize } from "./detector";
 import { freqToNote } from "./note";
 
 window.AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -29,6 +29,9 @@ const RAW_AUDIO: MediaTrackConstraints = {
   autoGainControl: false,
 };
 
+// 音を測る間隔（ミリ秒）
+const READ_INTERVAL_MS = 50;
+
 // チューナーの状態と操作。note は、オフのときと音を検出していないときは undefined
 export function useTuner() {
   const isRunning = ref(false);
@@ -37,7 +40,7 @@ export function useTuner() {
 
   let audioContext: AudioContext;
   let analyser: AnalyserNode;
-  let spectrum: Uint8Array<ArrayBuffer>;
+  let samples: Float32Array<ArrayBuffer>;
   let stream: MediaStream;
   let timer: ReturnType<typeof setInterval>;
 
@@ -54,15 +57,15 @@ export function useTuner() {
     await startMicrophone();
     timer = setInterval(() => {
       note.value = readNote();
-    }, 10);
+    }, READ_INTERVAL_MS);
   }
 
   async function startMicrophone() {
     if (!audioContext) {
       audioContext = getAudioContext();
       analyser = audioContext.createAnalyser();
-      analyser.fftSize = 32768;
-      spectrum = new Uint8Array(analyser.frequencyBinCount);
+      analyser.fftSize = windowSize(audioContext.sampleRate);
+      samples = new Float32Array(analyser.fftSize);
     }
     audioContext.resume();
     stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
@@ -78,9 +81,9 @@ export function useTuner() {
   }
 
   function readNote(): Note | undefined {
-    analyser.getByteFrequencyData(spectrum);
-    const freq = detectFrequency(spectrum, audioContext.sampleRate, analyser.fftSize);
-    return freq === 0 ? undefined : freqToNote(freq, a4.value);
+    analyser.getFloatTimeDomainData(samples);
+    const freq = detectFrequency(samples, audioContext.sampleRate);
+    return freq === undefined ? undefined : freqToNote(freq, a4.value);
   }
 
   function incrementA4() {
