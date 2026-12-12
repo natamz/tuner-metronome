@@ -54,7 +54,14 @@ export function useTuner() {
     }
 
     isRunning.value = true;
-    await startMicrophone();
+    try {
+      await startMicrophone();
+    }
+    catch {
+      // マイクの許可を拒否されたときや、マイクがないとき
+      isRunning.value = false;
+      return;
+    }
     timer = setInterval(() => {
       note.value = readNote();
     }, READ_INTERVAL_MS);

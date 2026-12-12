@@ -4,7 +4,6 @@ import { app, expect, test } from "../fixtures";
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
 
 test("マイクの許可がないとき、チューナーのボタンがオンの表示のまま残らない", async ({ page }) => {
-  test.fail("マイクの許可を拒否されても、チューナーのボタンがオンの表示のまま残る");
   // getUserMedia の結果を記録する
   await page.addInitScript(() => {
     const getUserMedia = MediaDevices.prototype.getUserMedia;
