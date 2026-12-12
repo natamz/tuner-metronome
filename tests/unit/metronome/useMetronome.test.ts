@@ -5,9 +5,14 @@ import { useMetronome } from "@/metronome/useMetronome";
 import { stubLocalStorage } from "../support/localStorage";
 
 // 本物は、読み込んだ時点で AudioContext を作る
-vi.mock("@/metronome/click", () => ({ click: { low: vi.fn(), high: vi.fn() } }));
+vi.mock("@/metronome/click", () => ({ click: { low: vi.fn(() => () => {}), high: vi.fn(() => () => {}) } }));
 
-const audioContext = vi.hoisted(() => ({ resume: vi.fn() }));
+const audioContext = vi.hoisted(() => ({
+  resume: vi.fn(),
+  get currentTime() {
+    return Date.now() / 1000;
+  },
+}));
 vi.mock("@/audio/context", () => ({ getAudioContext: () => audioContext }));
 
 beforeEach(() => {

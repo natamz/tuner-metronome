@@ -1,12 +1,13 @@
 import { getAudioContext } from "@/audio/context";
 
+// time は鳴らす時刻（AudioContext の時計、秒）。戻り値を呼ぶと、まだ鳴っていない音を取り消す
 class AudioUtil {
-  low() {
-    play(buffs[fileNames.beep_1]);
+  low(time: number) {
+    return play(buffs[fileNames.beep_1], time);
   }
 
-  high() {
-    play(buffs[fileNames.beep_2]);
+  high(time: number) {
+    return play(buffs[fileNames.beep_2], time);
   }
 }
 
@@ -31,11 +32,12 @@ function createSourceNode(audioBuffer: AudioBuffer): AudioBufferSourceNode {
   return sourceNode;
 }
 
-function play(audioBuffer: AudioBuffer) {
+function play(audioBuffer: AudioBuffer, time: number): () => void {
   const source = createSourceNode(audioBuffer);
   gain.gain.value = 0.5;
   source.connect(gain);
-  source.start(0);
+  source.start(time);
+  return () => source.stop();
 }
 
 export const click = new AudioUtil();
