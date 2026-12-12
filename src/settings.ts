@@ -1,5 +1,5 @@
 // localStorage に保存する設定の読み書き。
-// 公開中のアプリの利用者の端末に残っている値をそのまま読めるように、キーと保存する値の形は変えない（BPM は負の数で保存している）。
+// 公開中のアプリの利用者の端末に残っている値を読めるように、キーは変えない。値の形を変えるときは、読み込むときに古い形から変換する。
 
 interface Range {
   min: number;
@@ -31,12 +31,13 @@ function save(key: string, value: number) {
   localStorage.setItem(key, String(value));
 }
 
+// 以前は負の数で保存していたので、正の数に直す
 export function loadBpm(): number {
-  return load(keys.bpm, BPM_RANGE, value => -value);
+  return load(keys.bpm, BPM_RANGE, Math.abs);
 }
 
 export function saveBpm(bpm: number) {
-  save(keys.bpm, -bpm);
+  save(keys.bpm, bpm);
 }
 
 export function loadBeatsPerMeasure(): number {

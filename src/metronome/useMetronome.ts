@@ -3,13 +3,14 @@ import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
 import { click } from "./click";
 import { MetronomeEngine } from "./engine";
 
-// メトロノームの状態と操作。bpm は、縦スライダーの向きに合わせて負の値で持つ
+// メトロノームの状態と操作
 export function useMetronome() {
   const isRunning = ref(false);
-  const bpm = ref(-loadBpm());
+  const bpm = ref(loadBpm());
   const pointerDeg = ref(0);
 
-  let pointerSign = 1;
+  // 針を振る向き。-1 が左、1 が右
+  let pointerSign = -1;
   let pointerIntervalId: ReturnType<typeof setInterval> | undefined;
 
   const engine = new MetronomeEngine(click, () => {
@@ -22,7 +23,7 @@ export function useMetronome() {
     if (isRunning.value) {
       start();
     }
-    saveBpm(-bpm.value);
+    saveBpm(bpm.value);
   });
 
   function toggle() {
@@ -38,9 +39,9 @@ export function useMetronome() {
   }
 
   function start() {
-    pointerSign = 1;
+    pointerSign = -1;
     startPointer();
-    engine.start(-bpm.value);
+    engine.start(bpm.value);
   }
 
   // 針を中央から pointerSign の向きに振り、1拍かけて中央に戻す
@@ -55,11 +56,11 @@ export function useMetronome() {
   }
 
   function incrementBpm() {
-    bpm.value = -Math.min(BPM_RANGE.max, -bpm.value + 1);
+    bpm.value = Math.min(BPM_RANGE.max, bpm.value + 1);
   }
 
   function decrementBpm() {
-    bpm.value = -Math.max(BPM_RANGE.min, -bpm.value - 1);
+    bpm.value = Math.max(BPM_RANGE.min, bpm.value - 1);
   }
 
   // 保存されている拍子を読み込んで反映する

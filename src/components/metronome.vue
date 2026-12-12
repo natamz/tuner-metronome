@@ -10,7 +10,7 @@
         <v-col>
           <span
             class="text-display-large font-weight-light"
-            v-text="-bpm"
+            v-text="bpm"
           />
           <span class="subheading font-weight-light mr-1">BPM</span>
         </v-col>
@@ -38,15 +38,17 @@
       </v-row>
 
       <div id="slider-container">
+        <!-- 上ほど BPM を小さくする。縦のスライダーは上ほど値が大きいので、符号を反転して渡す -->
         <v-slider
-          v-model="bpm"
+          :model-value="-bpm"
           track-color="grey"
-          min="-300"
-          max="-40"
+          :min="-BPM_RANGE.max"
+          :max="-BPM_RANGE.min"
           :step="1"
           direction="vertical"
           class="pointer"
           :style="`transform:rotate(${pointerDeg}deg);`"
+          @update:model-value="bpm = -$event"
         />
         <v-btn
           size="large"
@@ -68,6 +70,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
 import { useMetronome } from "@/metronome/useMetronome";
+import { BPM_RANGE } from "@/settings";
 import MetronomeSetting from "./metronome-setting.vue";
 
 const { isRunning, bpm, pointerDeg, toggle, incrementBpm, decrementBpm, applyBeatsPerMeasure } = useMetronome();

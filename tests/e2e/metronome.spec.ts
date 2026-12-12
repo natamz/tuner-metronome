@@ -23,7 +23,7 @@ test("＋／−で BPM が1ずつ増減する", async ({ page }) => {
 });
 
 test("BPM は 300 より上がらない", async ({ page }) => {
-  await presetStorage(page, { bpm: "-299" });
+  await presetStorage(page, { bpm: "299" });
   await page.goto("./");
   const ui = app(page);
   await expect(ui.bpm).toHaveText("299");
@@ -34,7 +34,7 @@ test("BPM は 300 より上がらない", async ({ page }) => {
 });
 
 test("BPM は 40 より下がらない", async ({ page }) => {
-  await presetStorage(page, { bpm: "-41" });
+  await presetStorage(page, { bpm: "41" });
   await page.goto("./");
   const ui = app(page);
   await expect(ui.bpm).toHaveText("41");
@@ -94,25 +94,46 @@ test("リロードしても BPM・拍子・A4 の値が残っている", async (
 });
 
 test("保存されている BPM と拍子が範囲の端の値なら、そのまま使う", async ({ page }) => {
-  await presetStorage(page, { bpm: "-40", beat: "1" });
+  await presetStorage(page, { bpm: "40", beat: "1" });
   await page.goto("./");
   const ui = app(page);
   await expect(ui.bpm).toHaveText("40");
   await ui.settings.open.click();
   await expect(ui.settings.beat(1)).toHaveClass(SELECTED);
 
-  await presetStorage(page, { bpm: "-300", beat: "4" });
+  await presetStorage(page, { bpm: "300", beat: "4" });
   await page.reload();
   await expect(ui.bpm).toHaveText("300");
   await ui.settings.open.click();
   await expect(ui.settings.beat(4)).toHaveClass(SELECTED);
 });
 
+// BPM は、以前は負の数で保存していた。利用者の端末に残っている値もそのまま使えるようにする
+test("負の数で保存されている BPM は、正の数に直して使う", async ({ page }) => {
+  await presetStorage(page, { bpm: "-120" });
+  await page.goto("./");
+  const ui = app(page);
+  await expect(ui.bpm).toHaveText("120");
+  await ui.bpmUp.click();
+  await expect(ui.bpm).toHaveText("121");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("bpm"))).toBe("121");
+});
+
+test("スライダーを上に動かすと BPM が下がり、下に動かすと上がる", async ({ page }) => {
+  await page.goto("./");
+  const ui = app(page);
+  await ui.bpmSlider.press("ArrowDown");
+  await expect(ui.bpm).toHaveText("61");
+  await ui.bpmSlider.press("ArrowUp");
+  await ui.bpmSlider.press("ArrowUp");
+  await expect(ui.bpm).toHaveText("59");
+});
+
 // 手で書き換えたときなど、使えない値が保存されていることがある
 for (const { when, bpm, beat } of [
   { when: "数値でない", bpm: "abc", beat: "abc" },
-  { when: "範囲外の", bpm: "-301", beat: "5" },
-  { when: "整数でない", bpm: "-60.5", beat: "2.5" },
+  { when: "範囲外の", bpm: "301", beat: "5" },
+  { when: "整数でない", bpm: "60.5", beat: "2.5" },
 ]) {
   test(`保存されている BPM と拍子が${when}ときは、60 と 4/4 で始まる`, async ({ page }) => {
     await presetStorage(page, { bpm, beat });
