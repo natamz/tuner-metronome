@@ -14,15 +14,22 @@ export interface Clock {
 const TICK_MS = 25;
 const LOOKAHEAD = 0.1;
 
+interface Beat {
+  time: number;
+  cancel: () => void;
+}
+
 // 指定された BPM と拍子でクリック音を鳴らし、拍ごとに onBeat を呼ぶ
 export class MetronomeEngine {
   private intervalId: ReturnType<typeof setInterval> | undefined;
   private beatsPerMeasure = 4;
   private count = 0;
+  // 拍の間隔（秒）
+  private interval = 1;
   // 次に予約する拍の時刻
   private nextTime = 0;
-  // 予約して、まだ鳴っていない拍の取り消し
-  private scheduled: (() => void)[] = [];
+  // 予約して、まだ鳴っていない拍
+  private scheduled: Beat[] = [];
 
   constructor(
     private readonly click: Click,
@@ -33,16 +40,26 @@ export class MetronomeEngine {
   // 最初の拍は 1拍分の間隔のあとに鳴る。鳴っている途中で呼ぶと、拍を最初から数え直す
   start(bpm: number) {
     this.stop();
-    const interval = 60 / bpm;
+    this.setBpm(bpm);
     this.count = 0;
-    this.nextTime = this.clock.currentTime + interval;
-    this.intervalId = setInterval(() => this.scheduleBeats(interval), TICK_MS);
+    this.nextTime = this.clock.currentTime + this.interval;
+    this.intervalId = setInterval(() => this.scheduleBeats(), TICK_MS);
   }
 
   stop() {
     clearInterval(this.intervalId);
-    this.scheduled.forEach(cancel => cancel());
+    this.scheduled.forEach(beat => beat.cancel());
     this.scheduled = [];
+  }
+
+  // 次の拍から使う。次の拍の時刻と、数えている拍は変えない
+  setBpm(bpm: number) {
+    this.interval = 60 / bpm;
+    // 次の拍を予約してあれば、その次の拍の時刻を新しい間隔で決め直す
+    const next = this.scheduled.at(-1);
+    if (next) {
+      this.nextTime = next.time + this.interval;
+    }
   }
 
   // 次の拍から使う。数えている拍はリセットしない
@@ -50,7 +67,7 @@ export class MetronomeEngine {
     this.beatsPerMeasure = beats;
   }
 
-  private scheduleBeats(interval: number) {
+  private scheduleBeats() {
     const now = this.clock.currentTime;
     while (this.nextTime < now + LOOKAHEAD) {
       const isLast = ++this.count === this.beatsPerMeasure;
@@ -61,7 +78,7 @@ export class MetronomeEngine {
       if (this.nextTime >= now) {
         this.scheduleBeat(this.nextTime, this.nextTime - now, isLast);
       }
-      this.nextTime += interval;
+      this.nextTime += this.interval;
     }
   }
 
@@ -74,9 +91,12 @@ export class MetronomeEngine {
     if (isLast) {
       cancels.push(this.click.high(time));
     }
-    this.scheduled.push(() => {
-      clearTimeout(timeoutId);
-      cancels.forEach(cancel => cancel());
+    this.scheduled.push({
+      time,
+      cancel: () => {
+        clearTimeout(timeoutId);
+        cancels.forEach(cancel => cancel());
+      },
     });
   }
 }

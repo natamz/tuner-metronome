@@ -100,6 +100,30 @@ describe("MetronomeEngine", () => {
     expect(advance(2)).toBe("| low | low | low | low high");
   });
 
+  test("鳴っている途中で BPM を変えると、次の拍から新しい間隔になる", () => {
+    engine.start(120);
+    advance(1);
+    engine.setBpm(240);
+    vi.advanceTimersByTime(BEAT * 2);
+    expect(times).toEqual([0.5, 1, 1.25, 1.5]);
+  });
+
+  test("次の拍を予約したあとに BPM を変えても、次の拍から新しい間隔になる", () => {
+    engine.start(120);
+    vi.advanceTimersByTime(BEAT * 2 - 50);
+    expect(times).toEqual([0.5, 1]);
+    engine.setBpm(240);
+    vi.advanceTimersByTime(50 + BEAT);
+    expect(times).toEqual([0.5, 1, 1.25, 1.5]);
+  });
+
+  test("鳴っている途中で BPM を変えても、数えている拍はリセットしない", () => {
+    engine.start(120);
+    expect(advance(2)).toBe("| low | low");
+    engine.setBpm(240);
+    expect(advance(2)).toBe("| low | low high | low");
+  });
+
   test("stop で止まる", () => {
     engine.start(120);
     advance(1);
