@@ -10,6 +10,17 @@ function tone(frequency: number, sampleRate: number, harmonics: number[]): Float
     }, 0));
 }
 
+// 白色ノイズ。rms は実効値。乱数のシードを固定して、毎回同じ波形にする
+function noise(rms: number): Float32Array {
+  let seed = 1;
+  // 線形合同法の一様乱数（-1〜1）。実効値は 1/√3 になる
+  const random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647) * 2 - 1;
+  };
+  return Float32Array.from({ length: windowSize(48000) }, () => random() * rms * Math.sqrt(3));
+}
+
 const centsBetween = (actual: number, expected: number) => 1200 * Math.log2(actual / expected);
 
 // E1（41.2Hz）から C8（4186Hz）まで、5半音ごとの周波数
@@ -39,6 +50,27 @@ describe("detectFrequency", () => {
 
   test("無音のときは undefined を返す", () => {
     expect(detectFrequency(new Float32Array(windowSize(48000)), 48000)).toBeUndefined();
+  });
+
+  test.each([0.003, 0.1])("ノイズだけのとき（実効値 %d）は undefined を返す", (rms) => {
+    expect(detectFrequency(noise(rms), 48000)).toBeUndefined();
+  });
+
+  // 電源のハムのように、小さくても周期のはっきりした音がある
+  test("小さすぎる音のときは undefined を返す", () => {
+    expect(detectFrequency(tone(110, 48000, [0.001]), 48000)).toBeUndefined();
+  });
+
+  test("小さい音でも、ノイズに埋もれていなければ測れる", () => {
+    const detected = detectFrequency(tone(110, 48000, [0.003]), 48000);
+    expect(centsBetween(detected!, 110)).toBeCloseTo(0, 1);
+  });
+
+  test("ノイズが混じっていても、音のほうが十分に大きければ測れる", () => {
+    // 音の実効値は約 0.28 で、ノイズとの差は約 19dB
+    const background = noise(0.03);
+    const samples = tone(110, 48000, [0.4]).map((sample, i) => sample + background[i]);
+    expect(Math.abs(centsBetween(detectFrequency(samples, 48000)!, 110))).toBeLessThanOrEqual(5);
   });
 });
 

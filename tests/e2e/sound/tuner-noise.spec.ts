@@ -2,11 +2,10 @@ import { app, expect, readNote, test } from "../fixtures";
 import { fakeMicrophone } from "./support/microphone";
 import { noise } from "./support/wav";
 
-// 実効値 0.003（約 -50dBFS）の白色ノイズ。完全な無音では、今のコードでも何も表示しないので確かめにならない
+// 実効値 0.003（約 -50dBFS）の白色ノイズ。完全な無音は、ノイズと音を見分けなくても何も表示しないので、確かめにならない
 test.use(fakeMicrophone(noise("noise-0.003", 0.003)));
 
 test("小さなノイズを流したときは、音名を表示しない", async ({ page }) => {
-  test.fail("小さなノイズでも音名を表示する");
   await page.goto("./");
   const ui = app(page);
   await ui.micOff.click();
