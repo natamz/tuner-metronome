@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { nextTick } from "vue";
-import { click } from "@/metronome/click";
 import { useMetronome } from "@/metronome/useMetronome";
 import { stubLocalStorage } from "../support/localStorage";
 
-// 本物は、読み込んだ時点で AudioContext を作る
-vi.mock("@/metronome/click", () => ({ click: { low: vi.fn(() => () => {}), high: vi.fn(() => () => {}) } }));
+// 鳴った順の記録
+const played = vi.hoisted(() => [] as string[]);
+// 本物は、読み込んだ時点で AudioContext を作る。予約した時刻になったら記録する偽物に置き換える
+vi.mock("@/metronome/click", () => {
+  const play = (sound: string) => (time: number) => {
+    const id = setTimeout(() => played.push(sound), Math.round(time * 1000 - Date.now()));
+    return () => clearTimeout(id);
+  };
+  return { click: { low: play("low"), high: play("high") } };
+});
 
 const audioContext = vi.hoisted(() => ({
   resume: vi.fn(),
@@ -22,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
+  played.length = 0;
 });
 
 describe("BPM の範囲", () => {
@@ -77,13 +85,13 @@ describe("再生", () => {
     toggle();
     expect(isRunning.value).toBe(true);
     vi.advanceTimersByTime(500 * 6);
-    expect(click.low).toHaveBeenCalledTimes(6);
-    expect(click.high).toHaveBeenCalledTimes(2);
+    const twoMeasures = ["low", "low", "low", "high", "low", "low", "low", "high"];
+    expect(played).toEqual(twoMeasures);
 
     toggle();
     expect(isRunning.value).toBe(false);
     vi.advanceTimersByTime(500 * 6);
-    expect(click.low).toHaveBeenCalledTimes(6);
+    expect(played).toEqual(twoMeasures);
   });
 
   // ブラウザは、ユーザーが操作するまで AudioContext を止めておく
@@ -102,14 +110,13 @@ describe("再生", () => {
     const { bpm, toggle } = useMetronome();
     toggle();
     vi.advanceTimersByTime(2000);
-    expect(click.low).toHaveBeenCalledTimes(2);
+    expect(played).toEqual(["low", "low"]);
 
     bpm.value = 240;
     await nextTick();
-    // 3拍目は元の時刻（1秒後）、4拍目はその 250ms 後
-    vi.advanceTimersByTime(1250);
-    expect(click.low).toHaveBeenCalledTimes(4);
-    expect(click.high).toHaveBeenCalledTimes(1);
+    // 3拍目は元の時刻（50ms 後）、4拍目はその 250ms 後
+    vi.advanceTimersByTime(300);
+    expect(played).toEqual(["low", "low", "low", "low", "high"]);
   });
 
   test("止まっているときに BPM を変えても鳴らない", async () => {
@@ -118,7 +125,7 @@ describe("再生", () => {
     bpm.value = 240;
     await nextTick();
     vi.advanceTimersByTime(1000);
-    expect(click.low).not.toHaveBeenCalled();
+    expect(played).toEqual([]);
   });
 
   test("保存し直した拍子を反映する", () => {
@@ -128,19 +135,19 @@ describe("再生", () => {
     applyBeatsPerMeasure();
     toggle();
     vi.advanceTimersByTime(500 * 4);
-    expect(click.high).toHaveBeenCalledTimes(2);
+    expect(played).toEqual(["low", "low", "high", "low", "low", "high"]);
   });
 });
 
 describe("針", () => {
-  // BPM 120 では、1拍（500ms）の真ん中で振れきる
+  // BPM 120 では、最初の拍（50ms）から数えて、1拍（500ms）の真ん中で振れきる
   test("1拍ごとに左右に振れ、止めるとその位置で止まる", () => {
     stubLocalStorage({ bpm: "120" });
     const { pointerDeg, toggle } = useMetronome();
     expect(pointerDeg.value).toBe(0);
 
     toggle();
-    vi.advanceTimersByTime(250);
+    vi.advanceTimersByTime(300);
     expect(pointerDeg.value).toBeCloseTo(-30, 0);
     vi.advanceTimersByTime(500);
     expect(pointerDeg.value).toBeCloseTo(30, 0);

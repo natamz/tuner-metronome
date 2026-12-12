@@ -11,7 +11,7 @@ export function useMetronome() {
   const pointerDeg = ref(0);
 
   // 針を振る向き。-1 が左、1 が右
-  let pointerSign = -1;
+  let pointerSign = 1;
   let pointerIntervalId: ReturnType<typeof setInterval> | undefined;
 
   const engine = new MetronomeEngine(click, getAudioContext(), () => {
@@ -40,8 +40,8 @@ export function useMetronome() {
   }
 
   function start() {
-    pointerSign = -1;
-    startPointer();
+    // 最初の拍で向きが変わり、左から振れる
+    pointerSign = 1;
     engine.start(bpm.value);
   }
 
