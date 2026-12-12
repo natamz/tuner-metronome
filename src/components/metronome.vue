@@ -66,8 +66,10 @@
 </template>
 
 <script lang="ts">
-import { audio } from "@/metronome/click";
+import { markRaw } from "vue";
 import { LSKeys } from "@/consts/localStorageKeys";
+import { click } from "@/metronome/click";
+import { MetronomeEngine } from "@/metronome/engine";
 import MetronomeSetting from "./metronome-setting.vue";
 
 const MAX_BPM: number = 300;
@@ -83,8 +85,9 @@ export default {
   data() {
     return {
       isRunning: false,
-      intervalId: null,
+      engine: null as MetronomeEngine | null,
       pointerIntervalId: null,
+      pointerSign: 1,
       bpm: -60,
       beat: 4,
       pointerDeg: 0,
@@ -100,13 +103,17 @@ export default {
       },
     },
   },
+  created() {
+    this.engine = markRaw(new MetronomeEngine(click, () => this.onBeat()));
+  },
   mounted() {
     this.bpm = localStorage.getItem(LSKeys.bpm) ?? -60;
     this.beat = localStorage.getItem(LSKeys.beat) ?? 4;
+    this.engine.setBeatsPerMeasure(Number(this.beat));
   },
   methods: {
     onPlayBtnClick() {
-      clearInterval(this.intervalId);
+      this.engine.stop();
       clearInterval(this.pointerIntervalId);
       if (this.isRunning) {
         this.isRunning = false;
@@ -117,19 +124,13 @@ export default {
       }
     },
     start() {
-      clearInterval(this.intervalId);
-      let count = 0;
-      let sign = 1;
-      this.startPointer(sign);
-      this.intervalId = setInterval(() => {
-        sign *= -1;
-        this.startPointer(sign);
-        audio.low();
-        if (++count == this.beat) {
-          audio.high();
-          count = 0;
-        }
-      }, (60 / -this.bpm) * 1000);
+      this.pointerSign = 1;
+      this.startPointer(this.pointerSign);
+      this.engine.start(-this.bpm);
+    },
+    onBeat() {
+      this.pointerSign *= -1;
+      this.startPointer(this.pointerSign);
     },
     incrementBpm() {
       this.bpm = -Math.min(MAX_BPM, -this.bpm + 1);
@@ -149,6 +150,7 @@ export default {
     },
     saveSetting() {
       this.beat = localStorage.getItem(LSKeys.beat);
+      this.engine.setBeatsPerMeasure(Number(this.beat));
     },
   },
 };

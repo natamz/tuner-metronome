@@ -38,4 +38,4 @@ function play(audioBuffer: AudioBuffer) {
   source.start(0);
 }
 
-export const audio = new AudioUtil();
+export const click = new AudioUtil();
