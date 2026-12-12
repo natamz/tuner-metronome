@@ -5,15 +5,45 @@ import { MetronomeEngine } from "@/metronome/engine";
 const BEAT = 500;
 
 describe("MetronomeEngine", () => {
-  // 鳴らした順の記録。拍の通知は "|"
+  // 鳴った順の記録。拍の通知は "|"
   let log: string[];
+  // low を予約した時刻（秒）
+  let times: number[];
+  // 取り消した low の時刻（秒）
+  let cancelled: number[];
+  // 音の時計が、タイマーの時計より進んでいる秒数
+  let timerDelay: number;
   let engine: MetronomeEngine;
 
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: 0 });
     log = [];
+    times = [];
+    cancelled = [];
+    timerDelay = 0;
+    const clock = {
+      get currentTime() {
+        return Date.now() / 1000 + timerDelay;
+      },
+    };
+    // 予約した時刻になったら記録する
+    const play = (sound: string, time: number) => {
+      const id = setTimeout(() => log.push(sound), Math.round((time - clock.currentTime) * 1000));
+      return () => clearTimeout(id);
+    };
     engine = new MetronomeEngine(
-      { low: () => log.push("low"), high: () => log.push("high") },
+      {
+        low: (time) => {
+          times.push(time);
+          const cancel = play("low", time);
+          return () => {
+            cancelled.push(time);
+            cancel();
+          };
+        },
+        high: time => play("high", time),
+      },
+      clock,
       () => log.push("|"),
     );
   });
@@ -75,5 +105,40 @@ describe("MetronomeEngine", () => {
     advance(1);
     engine.stop();
     expect(advance(4)).toBe("");
+  });
+
+  test("鳴る前に予約しておき、その間に止めると鳴らない", () => {
+    engine.start(120);
+    vi.advanceTimersByTime(BEAT - 50);
+    expect(times).toEqual([0.5]);
+    engine.stop();
+    expect(advance(4)).toBe("");
+  });
+
+  test("止めたときに取り消すのは、まだ鳴っていない拍だけ", () => {
+    engine.start(120);
+    // 3拍目（1.5秒）は予約しただけで、まだ鳴っていない
+    vi.advanceTimersByTime(BEAT * 3 - 50);
+    engine.stop();
+    expect(times).toEqual([0.5, 1, 1.5]);
+    expect(cancelled).toEqual([1.5]);
+  });
+
+  test("タイマーが遅れても、拍の時刻はずれない", () => {
+    engine.start(120);
+    for (let i = 0; i < 40; i++) {
+      vi.advanceTimersByTime(25);
+      timerDelay += 0.03;
+    }
+    expect(times).toEqual([0.5, 1, 1.5, 2]);
+  });
+
+  test("タイマーが大きく遅れて過ぎてしまった拍は、鳴らさずに数だけ進める", () => {
+    engine.start(120);
+    expect(advance(1)).toBe("| low");
+    // 2拍目と3拍目（1秒と 1.5秒）の間、タイマーが動かない
+    timerDelay = 1.2;
+    expect(advance(1)).toBe("| low high");
+    expect(times).toEqual([0.5, 2]);
   });
 });

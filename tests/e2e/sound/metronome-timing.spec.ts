@@ -2,7 +2,6 @@ import { app, expect, presetStorage, test } from "../fixtures";
 import { recordMetronome } from "./support/metronome";
 
 test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }) => {
-  test.fail("クリックの間隔が 1ms 以上ずれる");
   // 間隔（約 257.5ms）が、音の処理の単位（数 ms）の整数倍にならない BPM にする
   const bpm = 233;
   const metronome = await recordMetronome(page);

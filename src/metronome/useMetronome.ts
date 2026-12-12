@@ -14,7 +14,7 @@ export function useMetronome() {
   let pointerSign = -1;
   let pointerIntervalId: ReturnType<typeof setInterval> | undefined;
 
-  const engine = new MetronomeEngine(click, () => {
+  const engine = new MetronomeEngine(click, getAudioContext(), () => {
     pointerSign *= -1;
     startPointer();
   });
