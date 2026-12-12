@@ -1,4 +1,5 @@
 import { getAudioContext } from "@/audio/context";
+import { A4_RANGE, loadA4, saveA4 } from "@/settings";
 import { detectFrequency } from "./detector";
 import { freqToNote } from "./note";
 
@@ -24,7 +25,7 @@ let analyser: AnalyserNode;
 let stream: MediaStream;
 let bufferLength: number;
 let dataArray: Uint8Array<ArrayBuffer>;
-let baseFreq: number = Number(localStorage.getItem("baseFreq") ?? 440);
+let baseFreq: number = loadA4();
 
 class Tuner {
   async start() {
@@ -53,8 +54,8 @@ class Tuner {
   }
 
   set a4(a4: number) {
-    if (400 <= a4 && a4 <= 500) {
-      localStorage.setItem("baseFreq", a4.toString());
+    if (A4_RANGE.min <= a4 && a4 <= A4_RANGE.max) {
+      saveA4(a4);
       baseFreq = a4;
     }
   }

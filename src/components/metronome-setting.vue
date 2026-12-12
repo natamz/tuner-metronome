@@ -24,7 +24,7 @@
           <v-row>
             <v-col cols="3">
               <v-btn
-                :color="1 == beat ? 'primary' : ''"
+                :color="beat === 1 ? 'primary' : ''"
                 @click="setBeat(1)"
               >
                 1/4
@@ -32,7 +32,7 @@
             </v-col>
             <v-col cols="3">
               <v-btn
-                :color="2 == beat ? 'primary' : ''"
+                :color="beat === 2 ? 'primary' : ''"
                 @click="setBeat(2)"
               >
                 2/4
@@ -40,7 +40,7 @@
             </v-col>
             <v-col cols="3">
               <v-btn
-                :color="3 == beat ? 'primary' : ''"
+                :color="beat === 3 ? 'primary' : ''"
                 @click="setBeat(3)"
               >
                 3/4
@@ -48,7 +48,7 @@
             </v-col>
             <v-col cols="3">
               <v-btn
-                :color="4 == beat ? 'primary' : ''"
+                :color="beat === 4 ? 'primary' : ''"
                 @click="setBeat(4)"
               >
                 4/4
@@ -70,7 +70,7 @@
 </template>
 
 <script lang="ts">
-import { LSKeys } from "@/consts/localStorageKeys";
+import { loadBeatsPerMeasure, saveBeatsPerMeasure } from "@/settings";
 
 export default {
   emits: ["save"],
@@ -85,14 +85,14 @@ export default {
   },
   methods: {
     showDialog() {
-      this.beat = localStorage.getItem(LSKeys.beat) ?? 4;
+      this.beat = loadBeatsPerMeasure();
       this.dialog = true;
     },
     setBeat(beat: number) {
       this.beat = beat;
     },
     save() {
-      localStorage.setItem(LSKeys.beat, this.beat);
+      saveBeatsPerMeasure(this.beat);
       this.$emit("save");
       this.dialog = false;
     },

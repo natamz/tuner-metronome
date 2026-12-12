@@ -92,3 +92,34 @@ test("リロードしても BPM・拍子・A4 の値が残っている", async (
   await expect(ui.settings.beat(2)).toHaveClass(SELECTED);
   await expect(ui.settings.beat(4)).not.toHaveClass(SELECTED);
 });
+
+test("保存されている BPM と拍子が範囲の端の値なら、そのまま使う", async ({ page }) => {
+  await presetStorage(page, { bpm: "-40", beat: "1" });
+  await page.goto("./");
+  const ui = app(page);
+  await expect(ui.bpm).toHaveText("40");
+  await ui.settings.open.click();
+  await expect(ui.settings.beat(1)).toHaveClass(SELECTED);
+
+  await presetStorage(page, { bpm: "-300", beat: "4" });
+  await page.reload();
+  await expect(ui.bpm).toHaveText("300");
+  await ui.settings.open.click();
+  await expect(ui.settings.beat(4)).toHaveClass(SELECTED);
+});
+
+// 手で書き換えたときなど、使えない値が保存されていることがある
+for (const { when, bpm, beat } of [
+  { when: "数値でない", bpm: "abc", beat: "abc" },
+  { when: "範囲外の", bpm: "-301", beat: "5" },
+  { when: "整数でない", bpm: "-60.5", beat: "2.5" },
+]) {
+  test(`保存されている BPM と拍子が${when}ときは、60 と 4/4 で始まる`, async ({ page }) => {
+    await presetStorage(page, { bpm, beat });
+    await page.goto("./");
+    const ui = app(page);
+    await expect(ui.bpm).toHaveText("60");
+    await ui.settings.open.click();
+    await expect(ui.settings.beat(4)).toHaveClass(SELECTED);
+  });
+}

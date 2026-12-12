@@ -67,13 +67,10 @@
 
 <script lang="ts">
 import { markRaw } from "vue";
-import { LSKeys } from "@/consts/localStorageKeys";
 import { click } from "@/metronome/click";
 import { MetronomeEngine } from "@/metronome/engine";
+import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
 import MetronomeSetting from "./metronome-setting.vue";
-
-const MAX_BPM: number = 300;
-const MIN_BPM: number = 40;
 
 // 時刻をミリ秒で返す
 function GetTime() {
@@ -99,7 +96,7 @@ export default {
         if (this.isRunning) {
           this.start();
         }
-        localStorage.setItem(LSKeys.bpm, this.bpm);
+        saveBpm(-this.bpm);
       },
     },
   },
@@ -107,9 +104,9 @@ export default {
     this.engine = markRaw(new MetronomeEngine(click, () => this.onBeat()));
   },
   mounted() {
-    this.bpm = localStorage.getItem(LSKeys.bpm) ?? -60;
-    this.beat = localStorage.getItem(LSKeys.beat) ?? 4;
-    this.engine.setBeatsPerMeasure(Number(this.beat));
+    this.bpm = -loadBpm();
+    this.beat = loadBeatsPerMeasure();
+    this.engine.setBeatsPerMeasure(this.beat);
   },
   methods: {
     onPlayBtnClick() {
@@ -133,10 +130,10 @@ export default {
       this.startPointer(this.pointerSign);
     },
     incrementBpm() {
-      this.bpm = -Math.min(MAX_BPM, -this.bpm + 1);
+      this.bpm = -Math.min(BPM_RANGE.max, -this.bpm + 1);
     },
     decrementBpm() {
-      this.bpm = -Math.max(MIN_BPM, -this.bpm - 1);
+      this.bpm = -Math.max(BPM_RANGE.min, -this.bpm - 1);
     },
     startPointer(sign: number) {
       clearInterval(this.pointerIntervalId);
@@ -149,8 +146,8 @@ export default {
       }, 30);
     },
     saveSetting() {
-      this.beat = localStorage.getItem(LSKeys.beat);
-      this.engine.setBeatsPerMeasure(Number(this.beat));
+      this.beat = loadBeatsPerMeasure();
+      this.engine.setBeatsPerMeasure(this.beat);
     },
   },
 };
