@@ -17,7 +17,7 @@ test("440Hz の音を入れると A4 と表示される", async ({ page }) => {
 
 test("チューナーをオン・オフしても、メトロノームが鳴り続ける", async ({ page }) => {
   const metronome = await recordMetronome(page);
-  await presetStorage(page, { bpm: "-240" });
+  await presetStorage(page, { bpm: "240" });
   await page.goto("./");
   const ui = app(page);
   const count = async () => (await metronome.sounds()).length;

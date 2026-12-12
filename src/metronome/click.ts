@@ -11,7 +11,7 @@ class AudioUtil {
 }
 
 const fileNames = { beep_1: "beep_1.wav", beep_2: "beep_2.wav" };
-const buffs: AudioBuffer[] = [];
+const buffs: Record<string, AudioBuffer> = {};
 
 const audioContext = getAudioContext();
 const gain = audioContext.createGain();

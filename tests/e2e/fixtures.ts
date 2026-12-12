@@ -14,6 +14,7 @@ export function app(page: Page) {
     pause: iconButton("mdi-pause"),
     bpmUp: iconButton("mdi-plus"),
     bpmDown: iconButton("mdi-minus"),
+    bpmSlider: page.getByRole("slider"),
     settings: {
       open: iconButton("mdi-cog-outline"),
       title: page.getByText("設定", { exact: true }),
@@ -46,7 +47,7 @@ export const SELECTED = /\bbg-primary\b/;
 
 // ページを開く前に localStorage に値を入れておく。リロードのたびに入れ直すので、
 // リロード後に値が残ることを確かめるテストでは使わない。
-// 値は公開中のアプリが保存している形のまま渡す（BPM は負の数の文字列、A4 は baseFreq）。
+// 値はアプリが保存する形のまま渡す（A4 のキーは baseFreq）。
 export async function presetStorage(page: Page, items: Record<string, string>) {
   await page.addInitScript((items) => {
     for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);

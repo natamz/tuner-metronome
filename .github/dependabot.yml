@@ -24,6 +24,10 @@ updates:
           - "vue-tsc"
           - "@types/node"
           - "@playwright/test"
+      # 互いに同じバージョンを求めるので、まとめて上げる
+      stryker:
+        patterns:
+          - "@stryker-mutator/*"
 
   - package-ecosystem: github-actions
     directory: /

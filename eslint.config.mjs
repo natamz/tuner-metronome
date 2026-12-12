@@ -6,7 +6,7 @@ import pluginVue from "eslint-plugin-vue";
 
 export default withVueTs(
   { name: "app/files-to-lint", files: ["**/*.{ts,mts,vue}"] },
-  globalIgnores(["dist/**", "playwright-report/**", "test-results/**", "tests/e2e/.generated/**"]),
+  globalIgnores(["dist/**", "playwright-report/**", "test-results/**", "tests/e2e/.generated/**", "reports/**", ".stryker-tmp/**"]),
   pluginVue.configs["flat/recommended"],
   vueTsConfigs.recommended,
   // フォーマットも ESLint で見る（Prettier は使わない）

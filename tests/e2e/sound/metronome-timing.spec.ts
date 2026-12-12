@@ -6,7 +6,7 @@ test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }
   // 間隔（約 257.5ms）が、音の処理の単位（数 ms）の整数倍にならない BPM にする
   const bpm = 233;
   const metronome = await recordMetronome(page);
-  await presetStorage(page, { bpm: `-${bpm}` });
+  await presetStorage(page, { bpm: String(bpm) });
   await page.goto("./");
   await app(page).play.click();
   await expect.poll(async () => (await metronome.beats()).length, { timeout: 10_000 }).toBeGreaterThanOrEqual(13);
@@ -19,7 +19,7 @@ test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }
 test("1拍目が強拍になり、強拍で音が二重に鳴らない", async ({ page }) => {
   test.fail("1拍目が弱拍で、最後の拍で弱拍と強拍が重なって鳴る");
   const metronome = await recordMetronome(page);
-  await presetStorage(page, { bpm: "-240", beat: "4" });
+  await presetStorage(page, { bpm: "240", beat: "4" });
   await page.goto("./");
   await app(page).play.click();
   await expect.poll(async () => (await metronome.beats()).length).toBeGreaterThanOrEqual(8);
