@@ -1,7 +1,7 @@
 <template>
   <metronome-setting
     ref="settingsDialog"
-    @save="saveSetting"
+    @save="applyBeatsPerMeasure"
   />
 
   <v-card style="min-height: 50vh">
@@ -19,7 +19,7 @@
             theme="dark"
             icon
             elevation="0"
-            @click="onPlayBtnClick"
+            @click="toggle"
           >
             <v-icon
               size="large"
@@ -30,7 +30,7 @@
         <v-col>
           <v-btn
             icon
-            @click="($refs.settingsDialog as { showDialog(): void }).showDialog()"
+            @click="settingsDialog?.showDialog()"
           >
             <v-icon>mdi-cog-outline</v-icon>
           </v-btn>
@@ -65,92 +65,13 @@
   </v-card>
 </template>
 
-<script lang="ts">
-import { markRaw } from "vue";
-import { click } from "@/metronome/click";
-import { MetronomeEngine } from "@/metronome/engine";
-import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
+<script setup lang="ts">
+import { useTemplateRef } from "vue";
+import { useMetronome } from "@/metronome/useMetronome";
 import MetronomeSetting from "./metronome-setting.vue";
 
-// 時刻をミリ秒で返す
-function GetTime() {
-  return new Date().getTime();
-}
-
-export default {
-  components: { MetronomeSetting },
-  data() {
-    return {
-      isRunning: false,
-      engine: null as MetronomeEngine | null,
-      pointerIntervalId: null,
-      pointerSign: 1,
-      bpm: -60,
-      beat: 4,
-      pointerDeg: 0,
-    };
-  },
-  watch: {
-    bpm: {
-      handler() {
-        if (this.isRunning) {
-          this.start();
-        }
-        saveBpm(-this.bpm);
-      },
-    },
-  },
-  created() {
-    this.engine = markRaw(new MetronomeEngine(click, () => this.onBeat()));
-  },
-  mounted() {
-    this.bpm = -loadBpm();
-    this.beat = loadBeatsPerMeasure();
-    this.engine.setBeatsPerMeasure(this.beat);
-  },
-  methods: {
-    onPlayBtnClick() {
-      this.engine.stop();
-      clearInterval(this.pointerIntervalId);
-      if (this.isRunning) {
-        this.isRunning = false;
-      }
-      else {
-        this.start();
-        this.isRunning = true;
-      }
-    },
-    start() {
-      this.pointerSign = 1;
-      this.startPointer(this.pointerSign);
-      this.engine.start(-this.bpm);
-    },
-    onBeat() {
-      this.pointerSign *= -1;
-      this.startPointer(this.pointerSign);
-    },
-    incrementBpm() {
-      this.bpm = -Math.min(BPM_RANGE.max, -this.bpm + 1);
-    },
-    decrementBpm() {
-      this.bpm = -Math.max(BPM_RANGE.min, -this.bpm - 1);
-    },
-    startPointer(sign: number) {
-      clearInterval(this.pointerIntervalId);
-      const a = sign * (Math.PI / 1000) * (this.bpm / 60);
-      const startTime = GetTime();
-
-      this.pointerIntervalId = setInterval(() => {
-        const t = GetTime() - startTime;
-        this.pointerDeg = Math.sin(a * t) * 30;
-      }, 30);
-    },
-    saveSetting() {
-      this.beat = loadBeatsPerMeasure();
-      this.engine.setBeatsPerMeasure(this.beat);
-    },
-  },
-};
+const { isRunning, bpm, pointerDeg, toggle, incrementBpm, decrementBpm, applyBeatsPerMeasure } = useMetronome();
+const settingsDialog = useTemplateRef("settingsDialog");
 </script>
 
 <style lang="scss" scoped>
