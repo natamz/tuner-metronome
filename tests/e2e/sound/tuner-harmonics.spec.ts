@@ -7,7 +7,6 @@ import { tone } from "./support/wav";
 test.use(fakeMicrophone(tone("a2-strong-harmonics", 110, [0.15, 0.3, 0.45])));
 
 test("倍音が基音より強い音でも、正しい音名を表示する", async ({ page }) => {
-  test.fail("倍音が基音より強いと、倍音の音名を表示する");
   await page.goto("./");
   await expectTunerToRead(page, "A", "2");
 });
