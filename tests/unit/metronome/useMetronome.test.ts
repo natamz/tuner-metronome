@@ -97,14 +97,19 @@ describe("再生", () => {
     expect(audioContext.resume).toHaveBeenCalledTimes(1);
   });
 
-  test("再生中に BPM を変えると、新しい BPM で鳴らす", async () => {
-    stubLocalStorage({ bpm: "60" });
+  test("再生中に BPM を変えると、拍を数え直さずに、次の拍から新しい BPM で鳴らす", async () => {
+    stubLocalStorage({ bpm: "60", beat: "4" });
     const { bpm, toggle } = useMetronome();
     toggle();
+    vi.advanceTimersByTime(2000);
+    expect(click.low).toHaveBeenCalledTimes(2);
+
     bpm.value = 240;
     await nextTick();
-    vi.advanceTimersByTime(1000);
+    // 3拍目は元の時刻（1秒後）、4拍目はその 250ms 後
+    vi.advanceTimersByTime(1250);
     expect(click.low).toHaveBeenCalledTimes(4);
+    expect(click.high).toHaveBeenCalledTimes(1);
   });
 
   test("止まっているときに BPM を変えても鳴らない", async () => {

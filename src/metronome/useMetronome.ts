@@ -21,9 +21,7 @@ export function useMetronome() {
   applyBeatsPerMeasure();
 
   watch(bpm, () => {
-    if (isRunning.value) {
-      start();
-    }
+    engine.setBpm(bpm.value);
     saveBpm(bpm.value);
   });
 
