@@ -9,7 +9,8 @@ if (!window.AudioContext) {
   alert("お使いのブラウザはサポートされていません。");
 }
 
-if (navigator.mediaDevices.getUserMedia === undefined) {
+// HTTPS でない環境では、mediaDevices 自体がない
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia === undefined) {
   navigator.mediaDevices.getUserMedia = function (constraints) {
     const getUserMedia = navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia;
     if (!getUserMedia) {
@@ -58,7 +59,7 @@ export function useTuner() {
       await startMicrophone();
     }
     catch {
-      // マイクの許可を拒否されたときや、マイクがないとき
+      // マイクの許可を拒否されたときや、マイクがないとき、mediaDevices がないとき
       isRunning.value = false;
       return;
     }

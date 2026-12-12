@@ -56,3 +56,18 @@ for (const { when, baseFreq } of [
     await expect(app(page).a4).toHaveText("440");
   });
 }
+
+// HTTPS でない環境では、navigator.mediaDevices がない
+test("マイクの API がないブラウザでも画面が表示され、チューナーのボタンはオフに戻る", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "mediaDevices", { get: () => undefined });
+  });
+  await page.goto("./");
+  const ui = app(page);
+  await expect(ui.bpm).toHaveText("60");
+  await ui.micOff.click();
+  await expect(ui.micOff).toBeVisible();
+  await expect(ui.micOn).toHaveCount(0);
+  await ui.play.click();
+  await expect(ui.pause).toBeVisible();
+});
