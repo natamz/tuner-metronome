@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { getAudioContext } from "@/audio/context";
 import { A4_RANGE, loadA4, saveA4 } from "@/settings";
-import { detectFrequency } from "./detector";
+import { detectFrequency, windowSize } from "./detector";
 import { freqToNote } from "./note";
 
 window.AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -9,7 +9,8 @@ if (!window.AudioContext) {
   alert("お使いのブラウザはサポートされていません。");
 }
 
-if (navigator.mediaDevices.getUserMedia === undefined) {
+// HTTPS でない環境では、mediaDevices 自体がない
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia === undefined) {
   navigator.mediaDevices.getUserMedia = function (constraints) {
     const getUserMedia = navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia;
     if (!getUserMedia) {
@@ -21,6 +22,17 @@ if (navigator.mediaDevices.getUserMedia === undefined) {
   };
 }
 
+// 通話向けの加工は楽器の音の波形や大きさを変えてしまうので、切れるものは切る。
+// iOS の Safari で指定できるのは echoCancellation だけで、切ると音量の自動調整も一緒に切れる。
+const RAW_AUDIO: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+};
+
+// 音を測る間隔（ミリ秒）
+const READ_INTERVAL_MS = 50;
+
 // チューナーの状態と操作。note は、オフのときと音を検出していないときは undefined
 export function useTuner() {
   const isRunning = ref(false);
@@ -29,8 +41,8 @@ export function useTuner() {
 
   let audioContext: AudioContext;
   let analyser: AnalyserNode;
-  let spectrum: Uint8Array<ArrayBuffer>;
-  let stream: MediaStream;
+  let samples: Float32Array<ArrayBuffer>;
+  let microphone: MediaStreamAudioSourceNode;
   let timer: ReturnType<typeof setInterval>;
 
   async function toggle() {
@@ -43,36 +55,44 @@ export function useTuner() {
     }
 
     isRunning.value = true;
-    await startMicrophone();
+    try {
+      await startMicrophone();
+    }
+    catch {
+      // マイクの許可を拒否されたときや、マイクがないとき、mediaDevices がないとき
+      isRunning.value = false;
+      return;
+    }
     timer = setInterval(() => {
       note.value = readNote();
-    }, 10);
+    }, READ_INTERVAL_MS);
   }
 
   async function startMicrophone() {
     if (!audioContext) {
       audioContext = getAudioContext();
       analyser = audioContext.createAnalyser();
-      analyser.fftSize = 32768;
-      spectrum = new Uint8Array(analyser.frequencyBinCount);
+      analyser.fftSize = windowSize(audioContext.sampleRate);
+      samples = new Float32Array(analyser.fftSize);
     }
     audioContext.resume();
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    audioContext.createMediaStreamSource(stream).connect(analyser);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+    microphone = audioContext.createMediaStreamSource(stream);
+    microphone.connect(analyser);
   }
 
   function stopMicrophone() {
     // AudioContext はメトロノームと共有しているので suspend しない（suspend するとメトロノームの音も止まる）
-    stream.getTracks().forEach((track) => {
+    microphone.mediaStream.getTracks().forEach((track) => {
       track.stop();
     });
-    analyser.disconnect();
+    microphone.disconnect();
   }
 
   function readNote(): Note | undefined {
-    analyser.getByteFrequencyData(spectrum);
-    const freq = detectFrequency(spectrum, audioContext.sampleRate, analyser.fftSize);
-    return freq === 0 ? undefined : freqToNote(freq, a4.value);
+    analyser.getFloatTimeDomainData(samples);
+    const freq = detectFrequency(samples, audioContext.sampleRate);
+    return freq === undefined ? undefined : freqToNote(freq, a4.value);
   }
 
   function incrementA4() {

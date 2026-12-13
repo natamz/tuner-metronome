@@ -1,4 +1,5 @@
 import { ref, watch } from "vue";
+import { getAudioContext } from "@/audio/context";
 import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
 import { click } from "./click";
 import { MetronomeEngine } from "./engine";
@@ -10,19 +11,17 @@ export function useMetronome() {
   const pointerDeg = ref(0);
 
   // 針を振る向き。-1 が左、1 が右
-  let pointerSign = -1;
+  let pointerSign = 1;
   let pointerIntervalId: ReturnType<typeof setInterval> | undefined;
 
-  const engine = new MetronomeEngine(click, () => {
+  const engine = new MetronomeEngine(click, getAudioContext(), () => {
     pointerSign *= -1;
     startPointer();
   });
   applyBeatsPerMeasure();
 
   watch(bpm, () => {
-    if (isRunning.value) {
-      start();
-    }
+    engine.setBpm(bpm.value);
     saveBpm(bpm.value);
   });
 
@@ -33,14 +32,16 @@ export function useMetronome() {
       isRunning.value = false;
     }
     else {
+      // ブラウザは、ユーザーが操作するまで AudioContext を止めておくので、ここで動かす
+      getAudioContext().resume();
       start();
       isRunning.value = true;
     }
   }
 
   function start() {
-    pointerSign = -1;
-    startPointer();
+    // 最初の拍で向きが変わり、左から振れる
+    pointerSign = 1;
     engine.start(bpm.value);
   }
 

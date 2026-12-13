@@ -2,7 +2,6 @@ import { app, expect, presetStorage, test } from "../fixtures";
 import { recordMetronome } from "./support/metronome";
 
 test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }) => {
-  test.fail("クリックの間隔が 1ms 以上ずれる");
   // 間隔（約 257.5ms）が、音の処理の単位（数 ms）の整数倍にならない BPM にする
   const bpm = 233;
   const metronome = await recordMetronome(page);
@@ -17,7 +16,6 @@ test("クリックの間隔のずれが 1ms 以内に収まる", async ({ page }
 });
 
 test("1拍目が強拍になり、強拍で音が二重に鳴らない", async ({ page }) => {
-  test.fail("1拍目が弱拍で、最後の拍で弱拍と強拍が重なって鳴る");
   const metronome = await recordMetronome(page);
   await presetStorage(page, { bpm: "240", beat: "4" });
   await page.goto("./");
@@ -31,7 +29,6 @@ test("1拍目が強拍になり、強拍で音が二重に鳴らない", async (
 });
 
 test("再生ボタンを押した直後に1拍目が鳴る", async ({ page }) => {
-  test.fail("再生ボタンを押してから1拍分待たないと1拍目が鳴らない");
   // BPM 60（1拍 1秒）。押してから 100ms 以内に鳴ることを求める
   const metronome = await recordMetronome(page);
   await page.goto("./");

@@ -42,3 +42,34 @@ test("チューナーをオン・オフしても、メトロノームが鳴り�
   expect(sounds.filter(s => s.state !== "running")).toEqual([]);
   expect(sounds.filter(s => s.sound === "unknown")).toEqual([]);
 });
+
+test("チューナーをオフにすると、マイク入力を切り離す", async ({ page }) => {
+  // つながっているマイク入力を記録する
+  await page.addInitScript(() => {
+    const inputs = new Set<MediaStreamAudioSourceNode>();
+    Object.assign(window, { __inputs: inputs });
+    const { connect, disconnect } = AudioNode.prototype;
+    AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+      if (this instanceof MediaStreamAudioSourceNode) inputs.add(this);
+      return connect.apply(this, args as Parameters<typeof connect>);
+    } as typeof connect;
+    AudioNode.prototype.disconnect = function (this: AudioNode, ...args: unknown[]) {
+      if (this instanceof MediaStreamAudioSourceNode) inputs.delete(this);
+      return disconnect.apply(this, args as Parameters<typeof disconnect>);
+    } as typeof disconnect;
+  });
+  const connected = () =>
+    page.evaluate(() => (window as unknown as { __inputs: Set<MediaStreamAudioSourceNode> }).__inputs.size);
+
+  await page.goto("./");
+  const ui = app(page);
+  // オンとオフを繰り返しても残らない
+  for (let i = 0; i < 2; i++) {
+    await ui.micOff.click();
+    await expect(ui.noteName).toHaveText("A");
+    expect(await connected()).toBe(1);
+    await ui.micOn.click();
+    await expect(ui.micOff).toBeVisible();
+    expect(await connected()).toBe(0);
+  }
+});
