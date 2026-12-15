@@ -4,6 +4,8 @@ import { createVuetify } from "vuetify";
 import { aliases, mdi } from "vuetify/iconsets/mdi";
 import "@mdi/font/css/materialdesignicons.css";
 import App from "./App.vue";
+import { audioSession } from "./audio/session";
+import { loadPlayInSilentMode } from "./settings";
 
 const vuetify = createVuetify({
   icons: {
@@ -18,5 +20,8 @@ const vuetify = createVuetify({
     defaultTheme: "light",
   },
 });
+
+// 音を鳴らす前に、保存されている設定に合わせておく
+audioSession.setPlayInSilentMode(loadPlayInSilentMode());
 
 createApp(App).use(vuetify).mount("#app");
