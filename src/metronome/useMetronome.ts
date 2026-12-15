@@ -1,5 +1,6 @@
 import { ref, watch } from "vue";
 import { getAudioContext } from "@/audio/context";
+import { ScreenWakeLock } from "@/screen/wakeLock";
 import { BPM_RANGE, loadBeatsPerMeasure, loadBpm, saveBpm } from "@/settings";
 import { click } from "./click";
 import { MetronomeEngine } from "./engine";
@@ -19,6 +20,8 @@ export function useMetronome() {
     startPointer();
   });
   applyBeatsPerMeasure();
+  // 鳴らしている間は、画面が暗くならないようにする
+  const screenWakeLock = new ScreenWakeLock();
 
   watch(bpm, () => {
     engine.setBpm(bpm.value);
@@ -30,12 +33,14 @@ export function useMetronome() {
     clearInterval(pointerIntervalId);
     if (isRunning.value) {
       isRunning.value = false;
+      screenWakeLock.disable();
     }
     else {
       // ブラウザは、ユーザーが操作するまで AudioContext を止めておくので、ここで動かす
       getAudioContext().resume();
       start();
       isRunning.value = true;
+      screenWakeLock.enable();
     }
   }
 
