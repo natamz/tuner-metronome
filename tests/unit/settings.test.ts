@@ -3,9 +3,11 @@ import {
   loadA4,
   loadBeatsPerMeasure,
   loadBpm,
+  loadPlayInSilentMode,
   saveA4,
   saveBeatsPerMeasure,
   saveBpm,
+  savePlayInSilentMode,
 } from "@/settings";
 import { stubLocalStorage } from "./support/localStorage";
 
@@ -60,5 +62,28 @@ describe("以前の形（負の数）で保存されている BPM", () => {
   test.each(["-39", "-301", "-60.5"])("使えない値（%s）は既定値にする", (value) => {
     stubLocalStorage({ bpm: value });
     expect(loadBpm()).toBe(60);
+  });
+});
+
+describe("消音モードでも鳴らすか", () => {
+  test("保存した値を読み込める", () => {
+    const stored = stubLocalStorage();
+    savePlayInSilentMode(true);
+    expect(stored.get("playInSilentMode")).toBe("true");
+    expect(loadPlayInSilentMode()).toBe(true);
+
+    savePlayInSilentMode(false);
+    expect(stored.get("playInSilentMode")).toBe("false");
+    expect(loadPlayInSilentMode()).toBe(false);
+  });
+
+  test("保存されていないときはオフにする", () => {
+    stubLocalStorage();
+    expect(loadPlayInSilentMode()).toBe(false);
+  });
+
+  test.each(["", "1", "TRUE", "on"])("true でない値（%j）はオフにする", (value) => {
+    stubLocalStorage({ playInSilentMode: value });
+    expect(loadPlayInSilentMode()).toBe(false);
   });
 });

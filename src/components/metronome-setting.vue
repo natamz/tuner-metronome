@@ -55,6 +55,16 @@
               </v-btn>
             </v-col>
           </v-row>
+          <!-- Audio Session API は Safari にだけある -->
+          <v-switch
+            v-if="audioSession.supported"
+            v-model="playInSilentMode"
+            label="消音モードでも鳴らす"
+            description="iPhone・iPad の消音スイッチがオンでも音を出します。ほかのアプリで再生中の音は止まります。"
+            color="primary"
+            hide-details
+            class="mt-4"
+          />
         </v-card-text>
         <v-card-text>
           <v-btn
@@ -71,20 +81,25 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { loadBeatsPerMeasure, saveBeatsPerMeasure } from "@/settings";
+import { audioSession } from "@/audio/session";
+import { loadBeatsPerMeasure, loadPlayInSilentMode, saveBeatsPerMeasure, savePlayInSilentMode } from "@/settings";
 
 const emit = defineEmits<{ save: [] }>();
 
 const dialog = ref(false);
 const beat = ref(4);
+const playInSilentMode = ref(false);
 
 function showDialog() {
   beat.value = loadBeatsPerMeasure();
+  playInSilentMode.value = loadPlayInSilentMode();
   dialog.value = true;
 }
 
 function save() {
   saveBeatsPerMeasure(beat.value);
+  savePlayInSilentMode(playInSilentMode.value);
+  audioSession.setPlayInSilentMode(playInSilentMode.value);
   emit("save");
   dialog.value = false;
 }
