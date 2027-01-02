@@ -15,6 +15,7 @@ const keys = {
   bpm: "bpm",
   beatsPerMeasure: "beat",
   a4: "baseFreq",
+  playInSilentMode: "playInSilentMode",
 };
 
 // 保存されていない値、整数でない値、範囲外の値は既定値にする
@@ -54,4 +55,13 @@ export function loadA4(): number {
 
 export function saveA4(a4: number) {
   save(keys.a4, a4);
+}
+
+// iOS で、消音スイッチがオンでも鳴らすか。保存されていないときや "true" でないときはオフにする
+export function loadPlayInSilentMode(): boolean {
+  return localStorage.getItem(keys.playInSilentMode) === "true";
+}
+
+export function savePlayInSilentMode(on: boolean) {
+  localStorage.setItem(keys.playInSilentMode, String(on));
 }

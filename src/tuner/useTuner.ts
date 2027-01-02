@@ -1,5 +1,6 @@
 import { ref } from "vue";
 import { getAudioContext } from "@/audio/context";
+import { audioSession } from "@/audio/session";
 import { A4_RANGE, loadA4, saveA4 } from "@/settings";
 import { detectFrequency, windowSize } from "./detector";
 import { freqToNote } from "./note";
@@ -61,6 +62,7 @@ export function useTuner() {
     catch {
       // マイクの許可を拒否されたときや、マイクがないとき、mediaDevices がないとき
       isRunning.value = false;
+      audioSession.setRecording(false);
       return;
     }
     timer = setInterval(() => {
@@ -76,6 +78,7 @@ export function useTuner() {
       samples = new Float32Array(analyser.fftSize);
     }
     audioContext.resume();
+    audioSession.setRecording(true);
     const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
     microphone = audioContext.createMediaStreamSource(stream);
     microphone.connect(analyser);
@@ -87,6 +90,8 @@ export function useTuner() {
       track.stop();
     });
     microphone.disconnect();
+    // マイクを止めてから戻す
+    audioSession.setRecording(false);
   }
 
   function readNote(): Note | undefined {

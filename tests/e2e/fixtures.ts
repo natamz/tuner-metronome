@@ -19,6 +19,7 @@ export function app(page: Page) {
       open: iconButton("mdi-cog-outline"),
       title: page.getByText("設定", { exact: true }),
       beat: beatButton,
+      playInSilentMode: page.getByRole("checkbox", { name: "消音モードでも鳴らす", exact: true }),
       save: page.getByRole("button", { name: "保存", exact: true }),
     },
     micOn: iconButton("mdi-microphone"),
