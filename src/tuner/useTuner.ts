@@ -42,7 +42,9 @@ export function useTuner() {
   let audioContext: AudioContext;
   let analyser: AnalyserNode;
   let samples: Float32Array<ArrayBuffer>;
-  let microphone: MediaStreamAudioSourceNode;
+  let microphone: MediaStreamAudioSourceNode | undefined;
+  // オンにした回数。マイクの許可を待つ間にオフにされたかを、待ったあとに見分ける
+  let startCount = 0;
   let timer: ReturnType<typeof setInterval>;
 
   async function toggle() {
@@ -55,10 +57,19 @@ export function useTuner() {
     }
 
     isRunning.value = true;
+    const start = ++startCount;
+    // 待つ間にオフにされた。そのあとオンにし直されていても、この回の結果は使わない
+    const isCanceled = () => !isRunning.value || start !== startCount;
     try {
-      await startMicrophone();
+      const stream = await requestMicrophone();
+      if (isCanceled()) {
+        stopTracks(stream);
+        return;
+      }
+      connectMicrophone(stream);
     }
     catch {
+      if (isCanceled()) return;
       // マイクの許可を拒否されたときや、マイクがないとき、mediaDevices がないとき
       isRunning.value = false;
       return;
@@ -68,7 +79,7 @@ export function useTuner() {
     }, READ_INTERVAL_MS);
   }
 
-  async function startMicrophone() {
+  async function requestMicrophone() {
     if (!audioContext) {
       audioContext = getAudioContext();
       analyser = audioContext.createAnalyser();
@@ -76,17 +87,27 @@ export function useTuner() {
       samples = new Float32Array(analyser.fftSize);
     }
     audioContext.resume();
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+    return navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+  }
+
+  function connectMicrophone(stream: MediaStream) {
     microphone = audioContext.createMediaStreamSource(stream);
     microphone.connect(analyser);
   }
 
   function stopMicrophone() {
+    // 許可を待つ間は、まだマイクがない
+    if (!microphone) return;
     // AudioContext はメトロノームと共有しているので suspend しない（suspend するとメトロノームの音も止まる）
-    microphone.mediaStream.getTracks().forEach((track) => {
+    stopTracks(microphone.mediaStream);
+    microphone.disconnect();
+    microphone = undefined;
+  }
+
+  function stopTracks(stream: MediaStream) {
+    stream.getTracks().forEach((track) => {
       track.stop();
     });
-    microphone.disconnect();
   }
 
   function readNote(): Note | undefined {
